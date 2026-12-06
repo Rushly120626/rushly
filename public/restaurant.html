@@ -1,80 +1,92 @@
-<!-- Rushly Restaurant View - With Order Status Buttons -->
+<!-- Rushly - Modern Restaurant Dashboard with Restaurant Name -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rushly - Restaurant Orders</title>
+  <title>Rushly Kitchen - Orders</title>
   <style>
-    /* Dark kitchen-display style */
-    body { font-family: Arial, sans-serif; background: #1a1a1a; color: white; margin: 0; padding: 20px; }
-    h1 { color: #ff3d00; }
-    a { color: #ff3d00; }
-    /* Each order card */
-    .order { background: white; color: black; padding: 15px; margin: 15px 0; border-radius: 10px; }
-    /* Status label */
-    .status { font-weight: bold; padding: 4px 10px; border-radius: 20px; display: inline-block; }
-    .status-new { background: #ffecb3; }
-    .status-preparing { background: #bbdefb; }
-    .status-ready { background: #c8e6c9; }
-    .status-completed { background: #e0e0e0; }
-    /* Buttons row */
-    .status-buttons { margin-top: 10px; }
-    .status-buttons button { margin-right: 8px; margin-top: 5px; background: #333; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; }
+    :root { --primary: #ff3d00; --bg: #f6f6f8; --card: #fff; --radius: 16px; }
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, Arial, sans-serif; background: var(--bg); margin: 0; color: #111; }
+    header { background: #111; color: white; padding: 18px 24px; position: sticky; top: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { margin: 0; font-size: 22px; }
+    header h1 span { color: var(--primary); }
+    header a { color: #ff8a50; text-decoration: none; font-size: 14px; }
+    main { max-width: 1080px; margin: 0 auto; padding: 20px; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+    @media (max-width: 700px) { .stats { grid-template-columns: 1fr 1fr; } }
+    .stat { background: var(--card); padding: 16px; border-radius: var(--radius); box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+    .stat h2 { margin: 0; font-size: 28px; }
+    .stat p { margin: 4px 0 0; color: #666; font-size: 13px; }
+    #orders { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 760px) { #orders { grid-template-columns: 1fr; } }
+    .order { background: var(--card); padding: 18px; border-radius: var(--radius); box-shadow: 0 4px 18px rgba(0,0,0,0.06); border-left: 6px solid #ccc; }
+    .order.preparing { border-color: #2196f3; }
+    .order.ready { border-color: #4caf50; }
+    .order.completed { border-color: #9e9e9e; opacity: 0.8; }
+    .order.new { border-color: #ffc107; }
+    .pill { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+    .pill.new { background: #ffecb3; } .pill.preparing { background: #bbdefb; }
+    .pill.ready { background: #c8e6c9; } .pill.completed { background: #e0e0e0; }
+    .rest-name { font-weight: 800; color: var(--primary); }
+    .btn-row button { margin: 6px 6px 0 0; padding: 9px 14px; border-radius: 10px; border: none; background: #111; color: white; cursor: pointer; font-weight: 600; }
   </style>
 </head>
 <body>
-  <h1>⚡ Rushly - Incoming Orders</h1>
-  <p>Bloomsburg, PA - Restaurant Dashboard</p>
-  <a href="/">← Back to Customer View</a>
-  <div id="orders">Loading orders...</div>
-
+  <header>
+    <h1><span>⚡ Rushly</span> Kitchen</h1>
+    <a href="/">← Customer view</a>
+  </header>
+  <main>
+    <p style="color:#666">Bloomsburg, PA • Auto-refreshes every 5s • ● Live</p>
+    <div class="stats">
+      <div class="stat"><h2 id="c-all">0</h2><p>Total orders</p></div>
+      <div class="stat"><h2 id="c-new">0</h2><p>New</p></div>
+      <div class="stat"><h2 id="c-prep">0</h2><p>Preparing</p></div>
+      <div class="stat"><h2 id="c-ready">0</h2><p>Ready</p></div>
+    </div>
+    <div id="orders">Loading orders...</div>
+  </main>
   <script>
-    // Load all orders from backend
+    // Load all orders for kitchen display
     async function loadOrders() {
       const res = await fetch('/api/orders');
       const data = await res.json();
       const container = document.getElementById('orders');
-
-      if (data.length === 0) {
-        container.innerHTML = 'No orders yet';
-        return;
-      }
-
+      document.getElementById('c-all').textContent = data.length;
+      document.getElementById('c-new').textContent = data.filter(o => (o.status || 'new') === 'new').length;
+      document.getElementById('c-prep').textContent = data.filter(o => o.status === 'preparing').length;
+      document.getElementById('c-ready').textContent = data.filter(o => o.status === 'ready').length;
+      if (data.length === 0) { container.innerHTML = 'No orders yet'; return; }
       container.innerHTML = '';
-      // Show newest first
+      // Newest first
       data.slice().reverse().forEach(order => {
         const status = order.status || 'new';
         const div = document.createElement('div');
-        div.className = 'order';
+        div.className = 'order ' + status;
         div.innerHTML = `
-          <h3>Order #${order.id} - ${order.orderType}</h3>
-          <p><span class="status status-${status}">${status.toUpperCase()}</span></p>
-          <p><strong>Time:</strong> ${new Date(order.createdAt).toLocaleString()}</p>
-          <p><strong>Items:</strong></p>
+          <h3>Order #${order.id} • <span class="rest-name">${order.restaurantName || 'Unknown'}</span></h3>
+          <p style="margin:0;color:#666;font-size:13px">${order.orderType} • ${new Date(order.createdAt).toLocaleString()}</p>
+          <p style="margin:8px 0"><span class="pill ${status}">${status.toUpperCase()}</span></p>
           ${order.items.map(i => `<div>${i.name} - $${i.price}</div>`).join('')}
           <h4>Total: $${Number(order.total).toFixed(2)}</h4>
-          <div class="status-buttons">
+          <div class="btn-row">
             <button onclick="updateStatus(${order.id}, 'preparing')">👨‍🍳 Preparing</button>
             <button onclick="updateStatus(${order.id}, 'ready')">✅ Ready</button>
-            <button onclick="updateStatus(${order.id}, 'completed')">📦 Completed</button>
-          </div>
-        `;
+            <button onclick="updateStatus(${order.id}, 'completed')">📦 Done</button>
+          </div>`;
         container.appendChild(div);
       });
     }
-
-    // Update order status in backend
     async function updateStatus(id, newStatus) {
       await fetch(`/api/orders/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: newStatus })
       });
-      loadOrders(); // Refresh display right away
+      loadOrders();
     }
-
-    // Load on start + auto-refresh every 5 seconds
     loadOrders();
     setInterval(loadOrders, 5000);
   </script>

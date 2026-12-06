@@ -1,0 +1,107 @@
+<!-- Rushly Menu Page - One restaurant, one cart, one order -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rushly Menu</title>
+  <style>
+    :root { --primary:#ff3d00; --bg:#f6f6f8; --radius:16px; }
+    * { box-sizing:border-box; }
+    body { font-family:-apple-system,Arial,sans-serif; background:var(--bg); margin:0; }
+    header { background:white; border-bottom:1px solid #eee; padding:14px 24px; position:sticky; top:0; display:flex; justify-content:space-between; align-items:center; }
+    .logo { font-weight:800; font-size:22px; color:var(--primary); }
+    main { max-width:800px; margin:0 auto; padding:20px; }
+    .rest-head { background:white; padding:20px; border-radius:var(--radius); text-align:center; }
+    .rest-head .emoji { font-size:64px; }
+    .order-types button { margin:6px 8px 0 0; padding:10px 16px; border-radius:999px; border:1px solid #ddd; background:#f1f1f1; cursor:pointer; }
+    .order-types button.active { background:var(--primary); color:white; border-color:var(--primary); }
+    .menu-item { display:flex; justify-content:space-between; align-items:center; background:white; padding:14px; margin:10px 0; border-radius:12px; }
+    .add-btn { background:var(--primary); color:white; border:none; padding:8px 16px; border-radius:999px; font-weight:700; cursor:pointer; }
+    #cart { background:white; padding:20px; border-radius:var(--radius); position:sticky; bottom:16px; margin-top:20px; border:1px solid #eee; }
+    .checkout-btn { width:100%; padding:14px; background:#111; color:white; border:none; border-radius:12px; font-weight:800; cursor:pointer; }
+    #tracking { display:none; background:#111; color:white; padding:20px; border-radius:var(--radius); margin-top:20px; }
+    a { color:var(--primary); text-decoration:none; }
+  </style>
+</head>
+<body>
+  <header><div class="logo">⚡ Rushly</div><a href="/">← All restaurants</a></header>
+  <main>
+    <div class="rest-head"><div class="emoji" id="r-emoji">🍽️</div><h2 id="r-name">Loading...</h2><p id="r-meta"></p>
+      <div class="order-types">
+        <button id="btn-delivery" class="active" onclick="setOrderType('delivery')">🚗 Delivery</button>
+        <button id="btn-pickup" onclick="setOrderType('pickup')">🏃 Pickup</button>
+        <button id="btn-eatIn" onclick="setOrderType('eatIn')">🍽️ Eat In</button>
+      </div>
+    </div>
+    <div id="menu">Loading menu...</div>
+    <div id="tracking"><h3>📦 Tracking Order #<span id="track-id"></span></h3><p><span id="track-status">NEW</span></p><p id="track-message"></p></div>
+    <div id="cart"><h3>🛒 Your Cart (<span id="order-type-label">delivery</span>)</h3><div id="cart-items">Cart is empty</div><h4>Total: $<span id="cart-total">0.00</span></h4><button class="checkout-btn" onclick="checkout()">Place Order • Rush It</button></div>
+  </main>
+  <script>
+    let cart = [];
+    let orderType = 'delivery';
+    let restaurant = null;
+    let lastOrderId = null;
+    let timer = null;
+
+    // Get ?id= from URL, e.g. menu.html?id=1
+    const restaurantId = new URLSearchParams(window.location.search).get('id');
+
+    function setOrderType(t) {
+      orderType = t;
+      document.getElementById('order-type-label').textContent = t;
+      document.querySelectorAll('.order-types button').forEach(b=>b.classList.remove('active'));
+      document.getElementById('btn-'+t).classList.add('active');
+    }
+    function addToCart(name, price) { cart.push({name, price}); renderCart(); }
+    function renderCart() {
+      const c = document.getElementById('cart-items');
+      if(cart.length===0){ c.innerHTML='Cart is empty'; document.getElementById('cart-total').textContent='0.00'; return; }
+      c.innerHTML = cart.map(i=>`<div>${i.name} - $${i.price}</div>`).join('');
+      document.getElementById('cart-total').textContent = cart.reduce((s,i)=>s+i.price,0).toFixed(2);
+    }
+
+    // Load this one restaurant's full menu
+    async function loadMenu() {
+      const res = await fetch(`/api/restaurants/${restaurantId}`);
+      if(!res.ok){ document.getElementById('menu').innerHTML='Restaurant not found. <a href="/">Go back</a>'; return; }
+      restaurant = await res.json();
+      document.getElementById('r-emoji').textContent = restaurant.image;
+      document.getElementById('r-name').textContent = restaurant.name;
+      document.getElementById('r-meta').textContent = `${restaurant.cuisine} | ⭐ ${restaurant.rating} | ${restaurant.address}`;
+      document.getElementById('menu').innerHTML = restaurant.menu.map(m=>`
+        <div class="menu-item"><span><strong>${m.name}</strong><br>$${m.price}</span><button class="add-btn" onclick="addToCart('${m.name}', ${m.price})">Add</button></div>`).join('');
+    }
+
+    // Checkout sends restaurantId so kitchen knows where it's from
+    async function checkout() {
+      if(cart.length===0){ alert('Cart is empty!'); return; }
+      const total = cart.reduce((s,i)=>s+i.price,0);
+      const res = await fetch('/api/orders', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ items:cart, orderType, total, restaurantId: restaurant.id, restaurantName: restaurant.name })
+      });
+      const data = await res.json();
+      lastOrderId = data.order.id;
+      document.getElementById('tracking').style.display='block';
+      document.getElementById('track-id').textContent = lastOrderId;
+      alert(`Order #${lastOrderId} at ${restaurant.name} placed!`);
+      cart=[]; renderCart(); loadTracking();
+      if(timer) clearInterval(timer);
+      timer = setInterval(loadTracking, 5000);
+    }
+
+    async function loadTracking() {
+      if(!lastOrderId) return;
+      const res = await fetch(`/api/orders/${lastOrderId}`);
+      const order = await res.json();
+      const status = order.status || 'new';
+      document.getElementById('track-status').textContent = status.toUpperCase();
+      const msgs = { new:'Received! Kitchen will confirm...', preparing:'👨‍🍳 Preparing...', ready:'✅ Ready!', completed:'📦 Completed. Enjoy!' };
+      document.getElementById('track-message').textContent = msgs[status]||'';
+    }
+    loadMenu();
+  </script>
+</body>
+</html>

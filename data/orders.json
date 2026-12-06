@@ -70,5 +70,58 @@
     "total": 27.97,
     "status": "completed",
     "createdAt": "2026-12-06T12:24:50.016Z"
+  },
+  {
+    "id": 5,
+    "items": [
+      {
+        "name": "Pepperoni Pizza",
+        "price": 12.99
+      },
+      {
+        "name": "Cheese Pizza",
+        "price": 10.99
+      }
+    ],
+    "orderType": "delivery",
+    "total": 23.98,
+    "restaurantId": 1,
+    "restaurantName": "Pizza Palace",
+    "status": "completed",
+    "createdAt": "2026-12-06T12:44:36.509Z"
+  },
+  {
+    "id": 6,
+    "items": [
+      {
+        "name": "Cheese Burger",
+        "price": 9.99
+      }
+    ],
+    "orderType": "delivery",
+    "total": 9.99,
+    "restaurantId": 2,
+    "restaurantName": "Burger Barn",
+    "status": "completed",
+    "createdAt": "2026-12-06T12:45:08.927Z"
+  },
+  {
+    "id": 7,
+    "items": [
+      {
+        "name": "Classic Burger",
+        "price": 8.99
+      },
+      {
+        "name": "Classic Burger",
+        "price": 8.99
+      }
+    ],
+    "orderType": "delivery",
+    "total": 17.98,
+    "restaurantId": 2,
+    "restaurantName": "Burger Barn",
+    "status": "completed",
+    "createdAt": "2026-12-06T12:47:43.727Z"
   }
 ]
