@@ -1,4 +1,4 @@
-<!-- Rushly Homepage - Shows restaurants to customers -->
+<!-- Rushly Homepage - With Cart and Backend Ordering -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,29 +6,91 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Rushly - Food on your schedule</title>
   <style>
-    /* Simple styling to make Rushly look clean */
     body { font-family: Arial, sans-serif; background: #f8f8f8; margin: 0; padding: 20px; }
     h1 { color: #ff3d00; }
     .restaurant { background: white; padding: 15px; margin: 15px 0; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
-    .menu-item { display: flex; justify-content: space-between; padding: 5px 0; }
+    .menu-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eee; }
+    button { background: #ff3d00; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; }
+    .order-types { margin: 15px 0; }
+    .order-types button { margin-right: 10px; background: #ddd; color: black; }
+    .order-types button.active { background: #ff3d00; color: white; }
+    #cart { background: white; padding: 15px; margin-top: 20px; border-radius: 10px; }
   </style>
 </head>
 <body>
   <h1>⚡ Rushly</h1>
   <p>Food on your schedule - Bloomsburg, PA</p>
+
+  <div class="order-types">
+    <strong>Order type:</strong>
+    <button id="btn-delivery" class="active" onclick="setOrderType('delivery')">🚗 Delivery</button>
+    <button id="btn-pickup" onclick="setOrderType('pickup')">🏃 Pickup</button>
+    <button id="btn-eatIn" onclick="setOrderType('eatIn')">🍽️ Eat In</button>
+  </div>
+
   <div id="restaurants">Loading restaurants...</div>
 
+  <div id="cart">
+    <h3>🛒 Your Cart (<span id="order-type-label">delivery</span>)</h3>
+    <div id="cart-items">Cart is empty</div>
+    <h4>Total: $<span id="cart-total">0.00</span></h4>
+    <button onclick="checkout()">Place Order</button>
+  </div>
+
   <script>
-    // Fetch restaurant data from our backend API
+    // Cart and order type state
+    let cart = [];
+    let orderType = 'delivery';
+
+    function setOrderType(type) {
+      orderType = type;
+      document.getElementById('order-type-label').textContent = type;
+      document.querySelectorAll('.order-types button').forEach(b => b.classList.remove('active'));
+      document.getElementById('btn-' + type).classList.add('active');
+    }
+
+    function addToCart(name, price) {
+      cart.push({ name, price });
+      renderCart();
+    }
+
+    function renderCart() {
+      const container = document.getElementById('cart-items');
+      const totalEl = document.getElementById('cart-total');
+      if (cart.length === 0) {
+        container.innerHTML = 'Cart is empty';
+        totalEl.textContent = '0.00';
+        return;
+      }
+      container.innerHTML = cart.map(item => `<div>${item.name} - $${item.price}</div>`).join('');
+      const total = cart.reduce((sum, item) => sum + item.price, 0);
+      totalEl.textContent = total.toFixed(2);
+    }
+
+    // Send order to backend and save it
+    async function checkout() {
+      if (cart.length === 0) {
+        alert('Your cart is empty!');
+        return;
+      }
+      const total = cart.reduce((sum, item) => sum + item.price, 0);
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: cart, orderType, total })
+      });
+      const data = await res.json();
+      alert(`Order #${data.order.id} placed for ${orderType}! Total: $${total.toFixed(2)}`);
+      cart = [];
+      renderCart();
+    }
+
+    // Load restaurants from backend
     async function loadRestaurants() {
       const res = await fetch('/api/restaurants');
       const data = await res.json();
-
-      // Get container to display results
       const container = document.getElementById('restaurants');
       container.innerHTML = '';
-
-      // Loop through each restaurant and show it on the page
       data.forEach(r => {
         const div = document.createElement('div');
         div.className = 'restaurant';
@@ -37,7 +99,11 @@
           <p>${r.cuisine} | ${r.address} | ⭐ ${r.rating}</p>
           <p><strong>Available for:</strong> ${r.orderTypes.join(', ')}</p>
           <h3>Menu:</h3>
-          ${r.menu.map(m => `<div class="menu-item"><span>${m.name}</span><span>$${m.price}</span></div>`).join('')}
+          ${r.menu.map(m => `
+            <div class="menu-item">
+              <span>${m.name} - $${m.price}</span>
+              <button onclick="addToCart('${m.name}', ${m.price})">Add</button>
+            </div>`).join('')}
         `;
         container.appendChild(div);
       });
@@ -47,3 +113,4 @@
   </script>
 </body>
 </html>
+

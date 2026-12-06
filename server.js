@@ -5,8 +5,9 @@ const express = require('express');
 const cors = require('cors');
 require('dotenv').config();
 
-// Import restaurant routes from routes folder
+// Import restaurant and order routes
 const restaurantRoutes = require('./routes/restaurants');
+const orderRoutes = require('./routes/orders');
 
 // Create the Express app
 const app = express();
@@ -16,18 +17,18 @@ app.use(cors());
 app.use(express.json());
 
 // Serve frontend files from public folder
-// This makes http://localhost:3000/ show index.html
 app.use(express.static('public'));
 
-// API route for restaurant data
+// API routes
 app.use('/api/restaurants', restaurantRoutes);
+app.use('/api/orders', orderRoutes);
 
-// Simple test route to check backend is alive
+// Test route
 app.get('/api/test', (req, res) => {
   res.json({ message: 'Welcome to Rushly! 🚀' });
 });
 
-// Start server on port 3000
+// Start server
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`Rushly server is running on port ${PORT}`);

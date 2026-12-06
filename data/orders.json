@@ -1,0 +1,50 @@
+[
+  {
+    "id": 1,
+    "items": [
+      {
+        "name": "Pepperoni Pizza",
+        "price": 12.99
+      },
+      {
+        "name": "Pepperoni Pizza",
+        "price": 12.99
+      },
+      {
+        "name": "Fries",
+        "price": 3.99
+      }
+    ],
+    "orderType": "delivery",
+    "total": 29.97,
+    "createdAt": "2026-12-06T11:36:20.859Z"
+  },
+  {
+    "id": 2,
+    "items": [
+      {
+        "name": "Classic Burger",
+        "price": 8.99
+      },
+      {
+        "name": "Garlic Bread",
+        "price": 4.99
+      }
+    ],
+    "orderType": "delivery",
+    "total": 13.98,
+    "createdAt": "2026-12-06T11:42:00.902Z"
+  },
+  {
+    "id": 3,
+    "items": [
+      {
+        "name": "Classic Burger",
+        "price": 8.99
+      }
+    ],
+    "orderType": "pickup",
+    "total": 8.99,
+    "createdAt": "2026-12-06T11:43:37.993Z"
+  }
+]

@@ -1,0 +1,59 @@
+<!-- Rushly Restaurant View - Shows incoming orders live -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rushly - Restaurant Orders</title>
+  <style>
+    /* Basic styling for restaurant dashboard */
+    body { font-family: Arial, sans-serif; background: #1a1a1a; color: white; margin: 0; padding: 20px; }
+    h1 { color: #ff3d00; }
+    /* Each order card */
+    .order { background: white; color: black; padding: 15px; margin: 15px 0; border-radius: 10px; }
+    a { color: #ff3d00; }
+  </style>
+</head>
+<body>
+  <h1>⚡ Rushly - Incoming Orders</h1>
+  <p>Bloomsburg, PA - Restaurant Dashboard</p>
+  <a href="/">← Back to Customer View</a>
+  <div id="orders">Loading orders...</div>
+
+  <script>
+    // Fetch all saved orders from backend
+    async function loadOrders() {
+      const res = await fetch('/api/orders');
+      const data = await res.json();
+      const container = document.getElementById('orders');
+
+      // Show message if no orders yet
+      if (data.length === 0) {
+        container.innerHTML = 'No orders yet';
+        return;
+      }
+
+      // Show newest orders first
+      container.innerHTML = '';
+      data.slice().reverse().forEach(order => {
+        const div = document.createElement('div');
+        div.className = 'order';
+        // Build order display with items and total
+        div.innerHTML = `
+          <h3>Order #${order.id} - ${order.orderType}</h3>
+          <p><strong>Time:</strong> ${new Date(order.createdAt).toLocaleString()}</p>
+          <p><strong>Items:</strong></p>
+          ${order.items.map(i => `<div>${i.name} - $${i.price}</div>`).join('')}
+          <h4>Total: $${order.total.toFixed(2)}</h4>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    // Load on start and refresh every 5 seconds for live view
+    loadOrders();
+    setInterval(loadOrders, 5000);
+  </script>
+</body>
+</html>
+
