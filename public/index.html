@@ -1,58 +1,526 @@
-<!-- Rushly Homepage - Browse restaurants, click to enter -->
+<!-- Rushly customer app: browse restaurants, order, check out, track orders. Screens are picked by the URL hash. -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Rushly - Food on your schedule</title>
+  <link rel="icon" href="/logo.svg" type="image/svg+xml" />
+
   <style>
-    :root { --primary:#ff3d00; --bg:#f6f6f8; --card:#fff; --radius:16px; }
+    :root { --primary:#ff3d00; --bg:#f6f6f8; --card:#fff; --ink:#1a1a1f; --muted:#666; --line:#e8e8ec; --ok:#1b8a4b; --radius:16px; }
     * { box-sizing:border-box; }
-    body { font-family:-apple-system,Arial,sans-serif; background:var(--bg); margin:0; }
-    header { background:rgba(255,255,255,0.9); backdrop-filter:blur(12px); border-bottom:1px solid #eee; padding:14px 24px; position:sticky; top:0; z-index:20; display:flex; justify-content:space-between; align-items:center; }
-    .logo { font-weight:800; font-size:26px; color:var(--primary); }
-    main { max-width:1080px; margin:0 auto; padding:24px 20px; }
+    body { font-family:-apple-system,Arial,sans-serif; background:var(--bg); color:var(--ink); margin:0; }
+    button { font:inherit; cursor:pointer; }
+    a { color:var(--primary); }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible { outline:3px solid #ffb300; outline-offset:2px; }
+
+    /* Header */
+    header { background:rgba(255,255,255,0.9); backdrop-filter:blur(12px); border-bottom:1px solid #eee; padding:12px 24px; position:sticky; top:0; z-index:20; display:flex; justify-content:space-between; align-items:center; gap:12px; }
+    .logo { display:flex; align-items:center; gap:10px; font-weight:800; font-size:26px; color:var(--primary); text-decoration:none; }
+    .logo img { width:38px; height:38px; }
+    .nav { display:flex; align-items:center; gap:18px; font-size:15px; }
+    .nav a { color:var(--ink); font-weight:700; text-decoration:none; position:relative; white-space:nowrap; }
+    .nav .dot { position:absolute; top:-3px; right:-9px; width:8px; height:8px; border-radius:50%; background:var(--primary); }
+    .where { color:var(--muted); }
+    @media (max-width:520px){ .where { display:none; } }
+    main { max-width:1080px; margin:0 auto; padding:24px 20px 60px; }
+
+    /* Home */
     .hero { background:linear-gradient(135deg,#ff3d00,#ff7a18); color:white; padding:28px; border-radius:20px; margin-bottom:20px; }
     .hero h2 { margin:0 0 6px; font-size:30px; }
-    #restaurants { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
-    @media (max-width:760px){ #restaurants{grid-template-columns:1fr;} }
-    .restaurant { background:var(--card); border-radius:var(--radius); overflow:hidden; box-shadow:0 4px 18px rgba(0,0,0,0.06); cursor:pointer; transition:transform 0.15s; }
-    .restaurant:hover { transform:translateY(-3px); }
-    .banner { font-size:56px; text-align:center; padding:26px; background:linear-gradient(180deg,#fff4e8,#ffe8d6); }
-    .body { padding:18px; }
-    .meta { color:#666; font-size:14px; }
-    .view-btn { display:inline-block; margin-top:12px; background:#111; color:white; padding:10px 18px; border-radius:999px; text-decoration:none; font-weight:700; }
+    .hero p { margin:0; }
+    .active-strip { display:flex; justify-content:space-between; align-items:center; gap:12px; background:#fff; border:1.5px solid var(--primary); border-radius:var(--radius); padding:14px 18px; margin-bottom:16px; text-decoration:none; color:inherit; }
+    .active-strip b { color:var(--primary); }
+    .search input { width:100%; font:inherit; padding:13px 18px; border-radius:999px; border:1.5px solid var(--line); background:#fff; }
+    .chips { display:flex; gap:8px; overflow-x:auto; padding:12px 2px 8px; margin-bottom:12px; }
+    .chip { border:1.5px solid var(--line); background:#fff; border-radius:999px; padding:7px 18px; white-space:nowrap; font-weight:600; color:var(--ink); text-decoration:none; font-size:15px; }
+    .chip.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+    .section-title { font-size:22px; margin:8px 0 14px; }
+    .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:26px 22px; }
+    .card { display:block; color:inherit; text-decoration:none; }
+    .photo { position:relative; height:180px; border-radius:var(--radius); overflow:hidden; background:linear-gradient(180deg,#fff4e8,#ffe0c8); display:flex; align-items:center; justify-content:center; font-size:56px; }
+    .photo img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transition:transform 0.3s; }
+    .card:hover .photo img { transform:scale(1.04); }
+    .photo .badge { position:absolute; top:12px; left:12px; }
+    .photo .eta { position:absolute; bottom:12px; right:12px; background:#fff; color:var(--ink); border-radius:999px; padding:4px 12px; font-size:13px; font-weight:700; box-shadow:0 2px 8px rgba(0,0,0,0.15); }
+    .card-top { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:12px; }
+    .card-top b { font-size:18px; }
+    .rating { background:#f0f0f3; border-radius:999px; padding:2px 10px; font-size:13px; font-weight:700; white-space:nowrap; }
+    .meta { color:var(--muted); font-size:14px; margin:3px 0 0; }
+    .badge { font-size:13px; font-weight:700; background:#ffb300; color:#1a1a1f; border-radius:999px; padding:3px 12px; }
+
+    /* Restaurant: menu and cart */
+    .back { display:inline-block; color:var(--primary); font-weight:700; text-decoration:none; margin-bottom:12px; }
+    .cover { position:relative; height:280px; border-radius:20px; overflow:hidden; background:linear-gradient(135deg,#ff3d00,#ff7a18); }
+    .cover img { width:100%; height:100%; object-fit:cover; display:block; }
+    .cover::after { content:''; position:absolute; inset:0; background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,0.72)); }
+    .cover-text { position:absolute; left:26px; right:26px; bottom:22px; z-index:1; color:#fff; }
+    .cover-text h1 { margin:0; color:#fff; text-shadow:0 2px 12px rgba(0,0,0,0.3); }
+    .cover-text p { margin:4px 0 0; font-size:17px; opacity:0.95; }
+    h1 { font-size:clamp(1.8rem,5vw,2.6rem); margin:16px 0 4px; }
+    .facts { display:flex; flex-wrap:wrap; gap:8px 18px; margin:16px 0 0; padding:0; list-style:none; color:var(--muted); font-size:15px; }
+    .facts b { color:var(--ink); }
+    @media (max-width:600px){ .cover { height:210px; } .cover-text { left:18px; bottom:16px; } }
+    .grid { display:grid; grid-template-columns:1fr 360px; gap:28px; align-items:start; margin-top:18px; }
+    .menu-nav { position:sticky; top:63px; z-index:5; background:var(--bg); padding:8px 0; margin:0; }
+    .menu-nav .chip { font-size:14px; padding:6px 14px; }
+    .cat { font-size:20px; margin:22px 0 4px; scroll-margin-top:120px; }
+    .items { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px; }
+    .item { display:flex; justify-content:space-between; gap:14px; background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px; min-height:136px; }
+    .item-text { display:flex; flex-direction:column; min-width:0; }
+    .item-text b { font-size:16px; }
+    .item p { color:var(--muted); font-size:14px; margin:5px 0 8px; line-height:1.4; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .price { font-weight:700; margin-top:auto; }
+    .pop { color:var(--primary); font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:0.04em; }
+    .thumb { position:relative; flex:none; width:108px; height:108px; border-radius:12px; overflow:hidden; background:#f0f0f3; }
+    .thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+    .thumb .add, .thumb .qty { position:absolute; right:6px; bottom:6px; }
+    .add { width:34px; height:34px; border-radius:50%; border:0; background:#fff; color:var(--ink); font-size:22px; font-weight:700; line-height:1; box-shadow:0 2px 8px rgba(0,0,0,0.25); }
+    .add:hover { background:var(--primary); color:#fff; }
+    .qty { white-space:nowrap; }
+    .qty button { border:1.5px solid var(--primary); background:transparent; color:var(--primary); border-radius:8px; font-weight:700; padding:0 9px; margin:0 4px; min-width:28px; }
+    .qty button:hover { background:var(--primary); color:#fff; }
+    .thumb .qty { background:#fff; border-radius:999px; padding:3px 2px; font-weight:700; font-size:14px; box-shadow:0 2px 8px rgba(0,0,0,0.25); }
+    .thumb .qty button { border:0; margin:0 2px; padding:0 7px; min-width:24px; border-radius:50%; }
+    .cart { position:sticky; top:84px; background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:18px; }
+    .cart h2 { margin:0 0 10px; font-size:19px; }
+    .row { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 0; }
+    .types { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+    .types label { border:1.5px solid var(--line); border-radius:999px; padding:5px 14px; cursor:pointer; font-size:14px; font-weight:600; }
+    .types input { position:absolute; opacity:0; }
+    .types label:has(input:checked) { background:var(--ink); color:#fff; border-color:var(--ink); }
+    .types label:has(input:focus-visible) { outline:3px solid #ffb300; outline-offset:2px; }
+    .total { display:flex; justify-content:space-between; font-weight:700; border-top:1px solid var(--line); margin-top:10px; padding-top:12px; }
+    .go { width:100%; background:var(--primary); color:#fff; border:0; border-radius:10px; padding:12px; font-weight:700; margin-top:14px; text-align:center; text-decoration:none; display:block; }
+    .go:disabled { opacity:0.4; cursor:not-allowed; }
+    .link { background:none; border:0; color:var(--primary); font-weight:700; padding:0; }
+    .empty { color:var(--muted); }
+    .error { color:#b3261e; font-size:14px; margin:10px 0 0; }
+    @media (max-width:760px){ .grid { grid-template-columns:1fr; } .cart { position:static; } }
+
+    /* Checkout form */
+    .field { display:block; margin:10px 0; font-size:14px; font-weight:600; }
+    .field input, .field textarea { display:block; width:100%; margin-top:4px; font:inherit; font-weight:400; padding:10px 12px; border:1.5px solid var(--line); border-radius:10px; }
+    .field textarea { resize:vertical; min-height:60px; }
+    .field small { color:var(--muted); font-weight:400; }
+    .hp { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
+
+    /* Order tracker */
+    .panel { background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:22px; }
+    .track { max-width:640px; margin:0 auto; display:grid; gap:18px; }
+    .track h1 { margin:0 0 4px; }
+    .headline { font-size:22px; font-weight:800; margin:14px 0 0; }
+    .steps { list-style:none; padding:0; margin:20px 0 4px; display:grid; grid-template-columns:repeat(4,1fr); gap:6px; text-align:center; font-size:13px; color:var(--muted); }
+    .steps li::before { content:''; display:block; height:6px; border-radius:3px; background:var(--line); margin-bottom:8px; }
+    .steps li.done { color:var(--ink); font-weight:600; }
+    .steps li.done::before { background:var(--primary); }
+    .steps li.now { color:var(--primary); font-weight:800; }
+    .steps li.now::before { background:var(--primary); animation:pulse 1.4s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity:0.35; } }
+    @media (prefers-reduced-motion:reduce){ .steps li.now::before { animation:none; } }
+    .live { color:var(--muted); font-size:13px; }
+
+    /* My orders */
+    .orders { display:grid; gap:12px; max-width:720px; }
+    .order-row { display:flex; justify-content:space-between; align-items:center; gap:14px; background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; color:inherit; text-decoration:none; }
+    .order-row:hover { box-shadow:0 4px 14px rgba(0,0,0,0.08); }
+    .pill { font-size:13px; font-weight:700; border-radius:999px; padding:3px 12px; white-space:nowrap; background:#fff1ea; color:#b32d00; }
+    .pill.completed, .pill.cancelled { background:#eef0f2; color:var(--muted); }
+    .pill.ready { background:#e3f5ea; color:var(--ok); }
   </style>
 </head>
 <body>
-  <header><div class="logo">⚡ Rushly</div><div>📍 Bloomsburg, PA</div></header>
-  <main>
-    <div class="hero"><h2>Craving it? Get it Rushly.</h2><p>Pick a spot to see the full menu — delivery, pickup, or eat-in.</p></div>
-    <div id="restaurants">Loading restaurants...</div>
-  </main>
+  <header>
+    <a class="logo" href="#/" aria-label="Rushly home"><img src="/logo.svg" alt="" /> Rushly</a>
+    <nav class="nav"><span class="where">📍 Bloomsburg, PA</span><a href="#/orders" id="my-orders">My orders</a></nav>
+  </header>
+  <main id="app">Loading restaurants...</main>
+
   <script>
-    // Load all restaurants, each card links to its own menu page
-    async function loadRestaurants() {
-      const res = await fetch('/api/restaurants');
-      const data = await res.json();
-      const container = document.getElementById('restaurants');
-      container.innerHTML = '';
-      data.forEach(r => {
-        const div = document.createElement('div');
-        div.className = 'restaurant';
-        div.innerHTML = `
-          <div class="banner">${r.image}</div>
-          <div class="body">
-            <h3>${r.name}</h3>
-            <p class="meta">${r.cuisine} | ⭐ ${r.rating} | ${r.address}</p>
-            <a class="view-btn" href="/menu.html?id=${r.id}">View Menu →</a>
-          </div>`;
-        // Click anywhere on card goes to that restaurant
-        div.onclick = () => location.href = `/menu.html?id=${r.id}`;
-        container.appendChild(div);
-      });
+    // ---- Saved on this device (localStorage) ----
+    const store = {
+      get: (key, fallback) => { try { return JSON.parse(localStorage.getItem('rushly-' + key)) ?? fallback; } catch { return fallback; } },
+      set: (key, value) => localStorage.setItem('rushly-' + key, JSON.stringify(value))
+    };
+    const carts = store.get('carts', {});          // one cart per restaurant: { restaurantId: { itemId: quantity } }
+    const orderTypes = store.get('types', {});     // chosen order type per restaurant
+    // Orders placed on this device: [{ id, token, status }]. The token is the order's secret code;
+    // the server only shows an order to someone who has it. (Entries from before codes existed are dropped.)
+    let myOrders = store.get('orders', []).filter(m => m.token);
+    let customer = store.get('customer', { name:'', phone:'', address:'', notes:'' });  // pre-fills checkout
+    const saveCarts = () => { store.set('carts', carts); store.set('types', orderTypes); };
+
+    // ---- Screen state ----
+    let restaurants = [];
+    let current = null;        // restaurant on screen
+    let category = 'All';      // home cuisine filter
+    let search = '';           // home search text
+    let step = 'cart';         // cart panel: 'cart' or 'checkout'
+    let sending = false;
+    let errorMsg = '';
+    let poll = null;           // timer that refreshes the tracker
+
+    const $ = s => document.querySelector(s);
+    const money = n => '$' + Number(n).toFixed(2);
+    const TYPE_NAMES = { delivery: 'Delivery', pickup: 'Pickup', eatIn: 'Eat in' };
+    const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+    const getRestaurant = id => restaurants.find(r => r.id === id);
+    const qtyOf = i => i.quantity ?? i.qty ?? 1;
+
+    function cartLines(r) {
+      const cart = carts[r.id] || {};
+      return r.menu.filter(m => cart[m.id]).map(m => ({ ...m, quantity: cart[m.id] }));
     }
-    loadRestaurants();
+    const cartTotal = lines => lines.reduce((sum, l) => sum + l.price * l.quantity, 0);
+
+    // ---- Order status wording ----
+    const STEPS = ['new', 'preparing', 'ready', 'completed'];
+    const isOpen = status => status !== 'completed' && status !== 'cancelled';
+    function stepNames(type) {
+      return {
+        new: 'Received',
+        preparing: 'Preparing',
+        ready: type === 'pickup' ? 'Ready for pickup' : type === 'eatIn' ? 'Coming to your table' : 'On its way',
+        completed: type === 'pickup' ? 'Picked up' : type === 'eatIn' ? 'Served' : 'Delivered',
+        cancelled: 'Cancelled'
+      };
+    }
+    function headline(o) {
+      const where = esc(o.restaurantName);
+      return {
+        new: `${where} has your order and will start on it soon.`,
+        preparing: `${where} is preparing your food.`,
+        ready: o.orderType === 'pickup' ? `Your order is ready. Head to ${where} to pick it up.`
+             : o.orderType === 'eatIn' ? 'Your food is ready and on its way to your table.'
+             : 'Your food is ready and heading to you.',
+        completed: 'All done. Enjoy your meal!',
+        cancelled: `${where} cancelled this order. Please call them if you have questions.`
+      }[o.status || 'new'];
+    }
+
+    // Remember the latest status of an order placed on this device
+    function remember(o) {
+      const found = myOrders.find(m => m.id === o.id);
+      if (found) found.status = o.status; else myOrders.unshift({ id: o.id, token: o.token, status: o.status });
+      store.set('orders', myOrders);
+      updateNavDot();
+    }
+    function updateNavDot() {
+      const active = myOrders.some(m => isOpen(m.status));
+      $('#my-orders').innerHTML = 'My orders' + (active ? '<span class="dot" aria-label="(active order)"></span>' : '');
+    }
+    const tokenFor = id => myOrders.find(m => m.id === id)?.token;
+    async function fetchOrder(id, token) {
+      if (!token) return null;
+      const res = await fetch('/api/orders/' + id, { headers: { 'X-Order-Token': token } });
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error('Could not load the order.');
+      return res.json();
+    }
+
+    // ---- Home screen ----
+    function showHome() {
+      current = null;
+      const cuisines = ['All', ...new Set(restaurants.map(r => r.cuisine))];
+      $('#app').innerHTML = `
+        <div class="hero"><h2>Craving it? Get it Rushly.</h2><p>Pick a spot to see the full menu - delivery, pickup, or eat-in.</p></div>
+        <div id="active"></div>
+        <div class="search"><input id="search" type="search" placeholder="Search restaurants or food" aria-label="Search restaurants or food" value="${esc(search)}" /></div>
+        <div class="chips">${cuisines.map(c => `<button class="chip ${c === category ? 'on' : ''}" data-cuisine="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+        <h2 class="section-title">Restaurants near you</h2>
+        <div class="cards" id="cards"></div>`;
+      showCards();
+      showActiveStrip();
+    }
+
+    function showCards() {
+      const s = search.trim().toLowerCase();
+      const list = restaurants.filter(r =>
+        (category === 'All' || r.cuisine === category) &&
+        (!s || (r.name + ' ' + r.cuisine + ' ' + (r.tagline || '') + ' ' + r.menu.map(m => m.name + ' ' + (m.description || '')).join(' ')).toLowerCase().includes(s)));
+      $('#cards').innerHTML = list.length ? list.map(r => {
+        const count = cartLines(r).reduce((n, l) => n + l.quantity, 0);
+        return `<a class="card" href="#/r/${r.id}">
+          <div class="photo">${esc(r.image)}${r.cover ? `<img src="${esc(r.cover)}" alt="" loading="lazy" onerror="this.remove()" />` : ''}
+            ${count ? `<span class="badge">${count} in cart</span>` : ''}
+            ${r.deliveryTime ? `<span class="eta">${esc(r.deliveryTime)}</span>` : ''}</div>
+          <div class="card-top"><b>${esc(r.name)}</b><span class="rating">★ ${r.rating}</span></div>
+          <p class="meta">${[r.cuisine, r.priceLevel, r.orderTypes.map(t => TYPE_NAMES[t] || t).join(', ')].filter(Boolean).map(esc).join(' · ')}</p>
+          ${r.tagline ? `<p class="meta">${esc(r.tagline)}</p>` : ''}
+        </a>`;
+      }).join('') : '<p class="empty">No restaurants match. Try a different search or cuisine.</p>';
+    }
+
+    // A banner for the newest order that is still in progress
+    async function showActiveStrip() {
+      const active = myOrders.find(m => isOpen(m.status));
+      if (!active) return;
+      try {
+        const o = await fetchOrder(active.id, active.token);
+        if (!o) { myOrders = myOrders.filter(m => m.id !== active.id); store.set('orders', myOrders); updateNavDot(); return; }
+        remember(o);
+        if (!isOpen(o.status) || current || !$('#active')) return;
+        $('#active').innerHTML = `<a class="active-strip" href="#/order/${o.id}">
+          <span>Order #${o.id} from ${esc(o.restaurantName)}: <b>${esc(stepNames(o.orderType)[o.status])}</b></span><span>Track ›</span></a>`;
+      } catch { /* the banner is optional */ }
+    }
+
+    // ---- Restaurant screen ----
+    function showRestaurant(r) {
+      current = r;
+      step = 'cart';
+      errorMsg = '';
+      if (!orderTypes[r.id] || !r.orderTypes.includes(orderTypes[r.id])) orderTypes[r.id] = r.orderTypes[0];
+      const cats = menuSections(r).map(s => s.title);
+      $('#app').innerHTML = `
+        <a class="back" href="#/">‹ All restaurants</a>
+        <div class="cover">${r.cover ? `<img src="${esc(r.cover)}" alt="" onerror="this.remove()" />` : ''}
+          <div class="cover-text"><h1>${esc(r.name)}</h1>${r.tagline ? `<p>${esc(r.tagline)}</p>` : ''}</div></div>
+        <ul class="facts">
+          <li><b>★ ${r.rating}</b></li>
+          <li>${[r.cuisine, r.priceLevel].filter(Boolean).map(esc).join(' · ')}</li>
+          ${r.deliveryTime ? `<li>🕒 ${esc(r.deliveryTime)}</li>` : ''}
+          <li>📍 ${esc(r.address)}</li>
+          <li>${r.orderTypes.map(t => TYPE_NAMES[t] || t).join(' · ')}</li>
+        </ul>
+        <div class="grid">
+          <div>
+            ${cats.length > 1 ? `<div class="chips menu-nav">${cats.map((c, i) => `<button class="chip" data-jump="cat-${i}">${esc(c)}</button>`).join('')}</div>` : ''}
+            <div id="menu"></div>
+          </div>
+          <aside class="cart" id="cart" aria-live="polite"></aside>
+        </div>`;
+      showMenu();
+      showCart();
+      window.scrollTo(0, 0);
+    }
+
+    // Menu sections: "Popular" first (items marked popular), then each category in menu order
+    function menuSections(r) {
+      const cats = [...new Set(r.menu.map(m => m.category || 'Menu'))];
+      const popular = r.menu.filter(m => m.popular);
+      return [...(popular.length && cats.length > 1 ? [{ title: 'Popular', items: popular }] : []),
+              ...cats.map(c => ({ title: c, items: r.menu.filter(m => (m.category || 'Menu') === c) }))];
+    }
+
+    function showMenu() {
+      const r = current;
+      const cart = carts[r.id] || {};
+      const button = m => cart[m.id]
+        ? `<span class="qty"><button data-dec="${m.id}" aria-label="Remove one ${esc(m.name)}">−</button>${cart[m.id]}<button data-add="${m.id}" aria-label="Add one ${esc(m.name)}">+</button></span>`
+        : `<button class="add" data-add="${m.id}" aria-label="Add ${esc(m.name)}">+</button>`;
+      $('#menu').innerHTML = menuSections(r).map((sec, i) => `
+        <h2 class="cat" id="cat-${i}">${esc(sec.title)}</h2>
+        <div class="items">${sec.items.map(m => `
+          <div class="item">
+            <div class="item-text">
+              ${m.popular && sec.title !== 'Popular' ? '<span class="pop">Popular</span>' : ''}
+              <b>${esc(m.name)}</b>${m.description ? `<p>${esc(m.description)}</p>` : ''}
+              <span class="price">${money(m.price)}</span>
+            </div>
+            <div class="thumb">${m.image ? `<img src="${esc(m.image)}" alt="" loading="lazy" onerror="this.remove()" />` : ''}${button(m)}</div>
+          </div>`).join('')}</div>`).join('');
+    }
+
+    function showCart() {
+      const r = current;
+      const lines = cartLines(r);
+      if (!lines.length) step = 'cart';
+      const type = orderTypes[r.id];
+      const typePicker = `<div class="types">${r.orderTypes.map(t => `<label><input type="radio" name="type" value="${t}" ${type === t ? 'checked' : ''} />${TYPE_NAMES[t] || t}</label>`).join('')}</div>`;
+      const summary = lines.map(l => `<div class="row"><span>${esc(l.name)}</span><span class="qty">
+          <button data-dec="${l.id}" aria-label="Remove one ${esc(l.name)}">−</button>${l.quantity}<button data-add="${l.id}" aria-label="Add one ${esc(l.name)}">+</button></span></div>`).join('')
+        + `<div class="total"><span>Total</span><span>${money(cartTotal(lines))}</span></div>`;
+      const error = errorMsg ? `<p class="error" role="alert">${esc(errorMsg)}</p>` : '';
+
+      if (step === 'checkout') {
+        $('#cart').innerHTML = `<h2>Checkout</h2>
+          <p class="meta">${lines.reduce((n, l) => n + l.quantity, 0)} items from ${esc(r.name)} | <b>${money(cartTotal(lines))}</b></p>
+          <form id="checkout" novalidate>
+            ${typePicker}
+            <label class="field">Name<input name="name" autocomplete="name" required value="${esc(customer.name)}" /></label>
+            <label class="field">Phone<input name="phone" type="tel" autocomplete="tel" required value="${esc(customer.phone)}" /></label>
+            ${type === 'delivery' ? `<label class="field">Delivery address<input name="address" autocomplete="street-address" required value="${esc(customer.address)}" /></label>` : ''}
+            <div class="hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off" /></label></div>
+            <label class="field">Notes for the kitchen <small>(optional)</small><textarea name="notes" placeholder="${type === 'eatIn' ? 'Table number, allergies...' : 'Allergies, gate code...'}">${esc(customer.notes)}</textarea></label>
+            <button class="go" type="submit" ${sending ? 'disabled' : ''}>${sending ? 'Sending...' : 'Place order | ' + money(cartTotal(lines))}</button>
+          </form>
+          <p style="text-align:center;margin:12px 0 0"><button class="link" data-step="cart">‹ Back to cart</button></p>${error}`;
+        return;
+      }
+      $('#cart').innerHTML = `<h2>Your order</h2>${typePicker}`
+        + (lines.length ? summary : '<p class="empty">Nothing yet. Add an item from the menu.</p>')
+        + `<button class="go" data-step="checkout" ${lines.length ? '' : 'disabled'}>Checkout</button>${error}`;
+    }
+
+    // Keep what was typed in the form when the cart re-draws
+    function readForm() {
+      const f = $('#checkout'); if (!f) return;
+      for (const k of ['name', 'phone', 'address', 'notes']) if (f.elements[k]) customer[k] = f.elements[k].value;
+    }
+
+    // ---- Send the order to the server (checked and saved by routes/orders.js) ----
+    async function placeOrder() {
+      const r = current;
+      const lines = cartLines(r);
+      if (!lines.length || sending) return;
+      readForm();
+      const type = orderTypes[r.id];
+      errorMsg = !customer.name.trim() ? 'Please enter your name.'
+        : customer.phone.replace(/\D/g, '').length < 7 ? 'Please enter a valid phone number.'
+        : type === 'delivery' && !customer.address.trim() ? 'Please enter a delivery address.' : '';
+      if (errorMsg) return showCart();
+      store.set('customer', customer);
+      sending = true; showCart();
+      try {
+        const res = await fetch('/api/orders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            // The server looks up names and prices itself; it only needs ids and amounts
+            items: lines.map(l => ({ id: l.id, quantity: l.quantity })),
+            orderType: type,
+            restaurantId: r.id,
+            customer,
+            website: $('#checkout')?.elements.website?.value || ''   // hidden bot trap, empty for people
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Could not place the order.');
+        carts[r.id] = {}; saveCarts();
+        remember(data.order);
+        sending = false;
+        location.hash = '#/order/' + data.order.id;
+        return;
+      } catch (err) {
+        errorMsg = err.message || 'Could not reach the server. Try again.';
+      }
+      sending = false;
+      showCart();
+    }
+
+    // ---- Order tracker screen ----
+    // token comes from the link (#/order/5/<code>) or from this device's saved orders
+    async function showTracker(id, linkToken) {
+      current = null;
+      const token = linkToken || tokenFor(id);
+      const here = location.hash;
+      $('#app').innerHTML = '<p class="empty">Loading your order...</p>';
+      const draw = async () => {
+        let o;
+        try { o = await fetchOrder(id, token); }
+        catch { if ($('#live')) $('#live').textContent = 'Cannot reach the server. Retrying...'; return; }
+        if (location.hash !== here) return;
+        if (!o) { stopPoll(); $('#app').innerHTML = '<div class="track"><div class="panel"><h1>Order not found</h1><p class="meta">We could not find order #' + esc(id) + ' on this device.</p><a class="go" href="#/">Back to restaurants</a></div></div>'; return; }
+        remember({ ...o, token });
+        const status = o.status || 'new';
+        const names = stepNames(o.orderType);
+        const at = STEPS.indexOf(status);
+        const c = o.customer || {};
+        $('#app').innerHTML = `<div class="track">
+          <div class="panel">
+            <p class="meta">Order #${o.id} | ${esc(TYPE_NAMES[o.orderType] || o.orderType)} | ${new Date(o.createdAt).toLocaleTimeString([], { hour:'numeric', minute:'2-digit' })}</p>
+            <h1>${esc(o.restaurantName)}</h1>
+            <p class="headline">${headline(o)}</p>
+            ${status === 'cancelled' ? '' : `<ol class="steps">${STEPS.map((s, i) => `<li class="${i < at || status === 'completed' ? 'done' : i === at ? 'now' : ''}" ${i === at ? 'aria-current="step"' : ''}>${esc(names[s])}</li>`).join('')}</ol>`}
+            <p class="live" id="live">${isOpen(status) ? 'This page updates by itself.' : ''}</p>
+          </div>
+          <div class="panel">
+            <h2 style="margin:0 0 8px;font-size:19px">Your order</h2>
+            ${(o.items || []).map(i => `<div class="row"><span>${qtyOf(i)} × ${esc(i.name)}</span><span>${money(i.price * qtyOf(i))}</span></div>`).join('')}
+            <div class="total"><span>Total</span><span>${money(o.total)}</span></div>
+            ${c.name ? `<p class="meta" style="margin-top:14px">For ${esc(c.name)} | ${esc(c.phone)}${c.address ? '<br>' + esc(c.address) : ''}${c.notes ? '<br>Note: ' + esc(c.notes) : ''}</p>` : ''}
+          </div>
+          <a class="back" href="#/orders">‹ All my orders</a>
+        </div>`;
+        if (!isOpen(status)) { stopPoll(); return true; }
+      };
+      const finished = await draw();
+      if (!finished && location.hash === here && !poll) poll = setInterval(draw, 5000);
+    }
+    function stopPoll() { clearInterval(poll); poll = null; }
+
+    // ---- My orders screen ----
+    async function showMyOrders() {
+      current = null;
+      $('#app').innerHTML = '<h1>My orders</h1><div class="orders" id="list"><p class="empty">Loading...</p></div>';
+      if (!myOrders.length) {
+        $('#list').innerHTML = '<p class="empty">No orders on this device yet.</p><a class="go" href="#/" style="max-width:260px">Find something to eat</a>';
+        return;
+      }
+      let found;
+      try { found = (await Promise.all(myOrders.map(async m => { const o = await fetchOrder(m.id, m.token); return o && { ...o, token: m.token }; }))).filter(Boolean); }
+      catch { $('#list').innerHTML = '<p class="error">Could not reach the server. Try again in a moment.</p>'; return; }
+      if (location.hash !== '#/orders') return;
+      myOrders = found.map(o => ({ id: o.id, token: o.token, status: o.status }));
+      store.set('orders', myOrders);
+      updateNavDot();
+      found.sort((a, b) => !isOpen(a.status) - !isOpen(b.status) || b.id - a.id);
+      $('#list').innerHTML = found.length ? found.map(o => `<a class="order-row" href="#/order/${o.id}">
+          <span><b>${esc(o.restaurantName)}</b>
+            <span class="meta" style="display:block">#${o.id} | ${new Date(o.createdAt).toLocaleDateString([], { month:'short', day:'numeric' })} | ${(o.items || []).reduce((n, i) => n + qtyOf(i), 0)} items | ${money(o.total)}</span></span>
+          <span class="pill ${esc(o.status)}">${esc(stepNames(o.orderType)[o.status] || o.status)}</span>
+        </a>`).join('') : '<p class="empty">No orders on this device yet.</p>';
+    }
+
+    // ---- Screens are picked by the URL: #/  #/r/1  #/order/5  #/order/5/<code>  #/orders ----
+    function route() {
+      stopPoll();
+      const h = location.hash;
+      let m;
+      if ((m = h.match(/^#\/r\/(\d+)/))) {
+        const r = getRestaurant(parseInt(m[1]));
+        if (r) return showRestaurant(r);
+        $('#app').innerHTML = '<p class="empty">Restaurant not found. <a href="#/">See all restaurants</a></p>';
+        return;
+      }
+      if ((m = h.match(/^#\/order\/(\d+)(?:\/([\w-]+))?/))) return showTracker(parseInt(m[1]), m[2]);
+      if (h === '#/orders') return showMyOrders();
+      showHome();
+    }
+    window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
+
+    // ---- Clicks, typing and form ----
+    document.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      const d = b.dataset;
+      if (d.cuisine) { category = d.cuisine; return showHome(); }
+      if (d.jump) return document.getElementById(d.jump)?.scrollIntoView({ behavior: 'smooth' });
+      if (!current) return;
+      const id = current.id;
+      if (d.step) { readForm(); step = d.step; errorMsg = ''; return showCart(); }
+      if (!d.add && !d.dec) return;
+      readForm();
+      carts[id] = carts[id] || {};
+      if (d.add) carts[id][d.add] = (carts[id][d.add] || 0) + 1;
+      else if (--carts[id][d.dec] <= 0) delete carts[id][d.dec];
+      saveCarts();
+      showMenu();
+      showCart();
+    });
+    document.addEventListener('input', e => {
+      if (e.target.id === 'search') { search = e.target.value; showCards(); }
+    });
+    document.addEventListener('change', e => {
+      if (e.target.name === 'type' && current) { readForm(); orderTypes[current.id] = e.target.value; saveCarts(); showCart(); }
+    });
+    document.addEventListener('submit', e => {
+      if (e.target.id === 'checkout') { e.preventDefault(); placeOrder(); }
+    });
+
+    // ---- Start: load restaurants from the server ----
+    async function start() {
+      updateNavDot();
+      try {
+        const res = await fetch('/api/restaurants');
+        restaurants = await res.json();
+        route();
+      } catch (err) {
+        $('#app').innerHTML = '<p class="error">Could not load restaurants. Make sure the server is running (node server.js).</p>';
+      }
+    }
+    start();
   </script>
 </body>
 </html>

@@ -1,0 +1,221 @@
+<!-- Rushly Kitchen - Restaurant owners see new orders and update their status -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rushly Kitchen</title>
+  <link rel="icon" href="/logo.svg" type="image/svg+xml" />
+  <style>
+    :root { --primary:#ff3d00; --bg:#f6f6f8; --ink:#1a1a1f; --muted:#666; --line:#e8e8ec; --radius:14px; }
+    * { box-sizing:border-box; }
+    body { font-family:-apple-system,Arial,sans-serif; background:var(--bg); color:var(--ink); margin:0; }
+    button, select { font:inherit; }
+    button { cursor:pointer; }
+    button:focus-visible, select:focus-visible { outline:3px solid #ffb300; outline-offset:2px; }
+    header { background:#fff; border-bottom:1px solid var(--line); padding:12px 24px; display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; }
+    .logo { display:flex; align-items:center; gap:10px; font-weight:800; font-size:22px; color:var(--primary); }
+    .logo img { width:34px; height:34px; }
+    .tools { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+    select { padding:9px 14px; border-radius:10px; border:1.5px solid var(--line); background:#fff; }
+    label.toggle { font-size:14px; color:var(--muted); display:flex; align-items:center; gap:6px; }
+    main { max-width:1200px; margin:0 auto; padding:22px 18px 60px; }
+    .board { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; align-items:start; }
+    @media (max-width:860px) { .board { grid-template-columns:1fr; } }
+    .col h2 { font-size:17px; margin:0 0 10px; display:flex; justify-content:space-between; }
+    .col h2 span { background:var(--ink); color:#fff; border-radius:999px; padding:0 10px; font-size:14px; line-height:24px; }
+    .col.new h2 span { background:var(--primary); }
+    .order { background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:16px; margin-bottom:14px; }
+    .col.new .order { border-left:5px solid var(--primary); }
+    .top { display:flex; justify-content:space-between; gap:8px; align-items:baseline; }
+    .top b { font-size:18px; }
+    .age { color:var(--muted); font-size:13px; }
+    .tag { display:inline-block; font-size:13px; font-weight:700; background:#fff1ea; color:#b32d00; border-radius:999px; padding:2px 12px; margin:6px 6px 0 0; }
+    .rest { color:var(--muted); font-size:14px; margin-top:6px; }
+    ul { list-style:none; padding:0; margin:12px 0; }
+    li { display:flex; justify-content:space-between; gap:10px; padding:4px 0; font-size:16px; }
+    li b { min-width:34px; }
+    .go { width:100%; border:0; border-radius:10px; background:var(--primary); color:#fff; padding:11px; font-weight:700; }
+    .go:disabled { opacity:0.5; cursor:wait; }
+    .empty { color:var(--muted); font-size:14px; }
+    .msg { color:#b3261e; }
+    [hidden] { display:none !important; }
+    .reject { width:100%; margin-top:8px; background:none; border:1.5px solid var(--line); border-radius:10px; padding:8px; color:#b3261e; font-weight:600; }
+    .reject:hover { border-color:#b3261e; }
+    .tag.cancelled { background:#eef0f2; color:var(--muted); }
+    .link { background:none; border:0; color:var(--muted); font-size:14px; text-decoration:underline; padding:0; }
+    .login { max-width:360px; margin:60px auto; background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:26px; }
+    .login h1 { margin:0 0 6px; font-size:22px; }
+    .login input { display:block; width:100%; margin:14px 0 4px; font:inherit; padding:11px 12px; border:1.5px solid var(--line); border-radius:10px; }
+    .login input:focus-visible { outline:3px solid #ffb300; outline-offset:2px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo"><img src="/logo.svg" alt="" /> Rushly Kitchen</div>
+    <div class="tools">
+      <label class="toggle"><input type="checkbox" id="showDone" /> Show finished</label>
+      <select id="who" aria-label="Choose restaurant"></select>
+      <button class="link" id="signout" type="button">Sign out</button>
+    </div>
+  </header>
+  <main>
+    <form class="login" id="login" hidden>
+      <h1>Kitchen sign-in</h1>
+      <p class="empty">Orders include customer names, phone numbers and addresses, so this board needs the kitchen password.</p>
+      <label for="pw" class="empty">Password</label>
+      <input id="pw" type="password" autocomplete="current-password" required />
+      <p class="msg" id="login-msg" role="alert"></p>
+      <button class="go" type="submit">Sign in</button>
+    </form>
+    <p class="msg" id="msg"></p>
+    <div class="board" id="board"></div>
+  </main>
+
+  <script>
+    let orders = [];
+    let restaurants = [];
+    let selected = new URLSearchParams(location.search).get('restaurant') || 'all';  // e.g. kitchen.html?restaurant=1
+    const busy = new Set();     // orders being updated right now
+    const $ = s => document.querySelector(s);
+    const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+    const money = n => '$' + Number(n || 0).toFixed(2);
+    const TYPES = { delivery:'Delivery', pickup:'Pickup', eatIn:'Eat in' };
+
+    // ---- Sign-in: the server hands out a pass that lasts 12 hours (routes/kitchenAuth.js) ----
+    let pass = localStorage.getItem('rushly-kitchen-pass') || '';
+    let timer = null;
+    const authed = (url, opts = {}) => fetch(url, { ...opts, headers: { ...(opts.headers || {}), Authorization: 'Bearer ' + pass } });
+    function showLogin(message) {
+      pass = ''; localStorage.removeItem('rushly-kitchen-pass');
+      clearInterval(timer); timer = null;
+      orders = []; $('#board').innerHTML = ''; $('#msg').textContent = '';
+      document.querySelector('.tools').hidden = true;
+      $('#login').hidden = false;
+      $('#login-msg').textContent = message || '';
+      $('#pw').focus();
+    }
+    function showBoard() {
+      $('#login').hidden = true;
+      document.querySelector('.tools').hidden = false;
+      refresh();
+      if (!timer) timer = setInterval(refresh, 5000);
+    }
+    $('#login').addEventListener('submit', async e => {
+      e.preventDefault();
+      $('#login-msg').textContent = 'Signing in...';
+      try {
+        const res = await fetch('/api/kitchen/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: $('#pw').value }) });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message);
+        pass = data.token; localStorage.setItem('rushly-kitchen-pass', pass);
+        $('#pw').value = '';
+        showBoard();
+      } catch (err) {
+        $('#login-msg').textContent = err.message || 'Cannot reach the server.';
+      }
+    });
+    $('#signout').addEventListener('click', () => showLogin('Signed out.'));
+
+    // What happens when the button on a card is pressed
+    const NEXT = {
+      new:       { status:'preparing', label:'Start preparing' },
+      preparing: { status:'ready',     label:'Mark ready' },
+      ready:     { status:'completed', label:'Complete order' }
+    };
+    const COLUMNS = [ ['new','New'], ['preparing','Preparing'], ['ready','Ready'] ];
+
+    function ago(iso) {
+      const mins = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
+      if (mins < 1) return 'just now';
+      if (mins < 60) return mins + ' min ago';
+      return Math.floor(mins / 60) + ' hr ' + (mins % 60) + ' min ago';
+    }
+
+    function card(o) {
+      const items = (o.items || []).map(i => `<li><span><b>${i.quantity ?? i.qty ?? 1} ×</b> ${esc(i.name)}</span></li>`).join('');
+      const next = NEXT[o.status];
+      return `<div class="order">
+        <div class="top"><b>Order #${o.id}</b><span class="age">${ago(o.createdAt)}</span></div>
+        <span class="tag">${esc(TYPES[o.orderType] || o.orderType)}</span>${o.status === 'cancelled' ? '<span class="tag cancelled">Rejected</span>' : ''}
+        ${selected === 'all' ? `<div class="rest">${esc(o.restaurantName)}</div>` : ''}
+        ${o.customer ? `<div class="rest"><b style="color:var(--ink)">${esc(o.customer.name)}</b> | ${esc(o.customer.phone)}${o.customer.address ? '<br>' + esc(o.customer.address) : ''}</div>` : ''}
+        ${o.customer?.notes ? `<div class="rest">Note: ${esc(o.customer.notes)}</div>` : ''}
+        <ul>${items}</ul>
+        <div class="top"><span class="age">Total</span><b>${money(o.total)}</b></div>
+        ${next ? `<button class="go" data-id="${o.id}" data-status="${next.status}" ${busy.has(o.id) ? 'disabled' : ''} style="margin-top:12px">${next.label}</button>` : ''}
+        ${o.status === 'new' || o.status === 'preparing' ? `<button class="reject" data-id="${o.id}" data-status="cancelled" ${busy.has(o.id) ? 'disabled' : ''}>Reject order</button>` : ''}
+      </div>`;
+    }
+
+    function render() {
+      const mine = orders.filter(o => selected === 'all' || String(o.restaurantId) === selected);
+      const cols = COLUMNS.map(([key, title]) => {
+        const list = mine.filter(o => o.status === key);
+        return `<section class="col ${key}"><h2>${title} <span>${list.length}</span></h2>`
+          + (list.length ? list.map(card).join('') : '<p class="empty">Nothing here.</p>') + '</section>';
+      });
+      if ($('#showDone').checked) {
+        const done = mine.filter(o => o.status === 'completed' || o.status === 'cancelled').reverse();
+        cols.push(`<section class="col"><h2>Finished <span>${done.length}</span></h2>` + (done.length ? done.map(card).join('') : '<p class="empty">Nothing here.</p>') + '</section>');
+      }
+      $('#board').innerHTML = cols.join('');
+      const fresh = mine.filter(o => o.status === 'new').length;
+      document.title = (fresh ? `(${fresh}) ` : '') + 'Rushly Kitchen';
+    }
+
+    // Get the latest orders from the server (runs every 5 seconds)
+    async function refresh() {
+      try {
+        const res = await authed('/api/orders');
+        if (res.status === 401) return showLogin('Please sign in again.');
+        orders = await res.json();
+        $('#msg').textContent = '';
+        render();
+      } catch (err) {
+        $('#msg').textContent = 'Cannot reach the server. Retrying...';
+      }
+    }
+
+    // Change an order's status (handled by PATCH in routes/orders.js)
+    document.addEventListener('click', async e => {
+      const b = e.target.closest('button[data-id]'); if (!b) return;
+      const id = parseInt(b.dataset.id);
+      if (b.dataset.status === 'cancelled' && !confirm(`Reject order #${id}? The customer will see that it was cancelled.`)) return;
+      busy.add(id); render();
+      try {
+        const res = await authed('/api/orders/' + id, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: b.dataset.status })
+        });
+        if (res.status === 401) { busy.delete(id); return showLogin('Please sign in again.'); }
+        if (!res.ok) throw new Error();
+      } catch (err) {
+        $('#msg').textContent = 'Could not update order #' + id + '. Try again.';
+      }
+      busy.delete(id);
+      refresh();
+    });
+
+    $('#showDone').addEventListener('change', render);
+    $('#who').addEventListener('change', e => {
+      selected = e.target.value;
+      history.replaceState(null, '', selected === 'all' ? 'kitchen.html' : '?restaurant=' + selected);
+      render();
+    });
+
+    async function start() {
+      try {
+        restaurants = await (await fetch('/api/restaurants')).json();
+        $('#who').innerHTML = '<option value="all">All restaurants</option>'
+          + restaurants.map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
+        $('#who').value = selected;
+        if ($('#who').value !== selected) { selected = 'all'; $('#who').value = 'all'; }
+      } catch (err) { /* the order board still works without the list */ }
+      if (pass) showBoard(); else showLogin();
+    }
+    start();
+  </script>
+</body>
+</html>

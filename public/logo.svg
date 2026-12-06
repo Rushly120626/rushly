@@ -1,0 +1,32 @@
+<!-- Rushly logo: a runner mid-sprint, chomping a burger -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="rushly-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff3d00"/>
+      <stop offset="1" stop-color="#ff7a18"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#rushly-bg)"/>
+
+  <!-- speed lines -->
+  <g stroke="#fff1e3" stroke-linecap="round" stroke-width="2.6" opacity="0.55">
+    <path d="M8 25 H18"/><path d="M6 32 H15"/><path d="M10 39 H17"/>
+  </g>
+
+  <!-- runner -->
+  <g stroke="#fff1e3" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M35 25 L28.5 37" stroke-width="6"/>
+    <path d="M28.5 37 L35.5 43.5 L33 51" stroke-width="4.2"/>
+    <path d="M28.5 37 L22.5 44 L16 43" stroke-width="4.2"/>
+    <path d="M32.5 28.5 L25 31 L21.5 27" stroke-width="3.6"/>
+    <path d="M33.5 28.5 L40 29.5 L42.5 24" stroke-width="3.6"/>
+  </g>
+  <circle cx="37.5" cy="17.5" r="5.5" fill="#fff1e3"/>
+
+  <!-- burger at the mouth -->
+  <g transform="translate(46 20) rotate(-10)">
+    <path d="M-5.5 -0.4 A5.5 4.8 0 0 1 5.5 -0.4 Z" fill="#ffd9a8"/>
+    <rect x="-5.8" y="0.5" width="11.6" height="2" rx="1" fill="#b8320a"/>
+    <rect x="-5.5" y="3" width="11" height="2" rx="1" fill="#ffd9a8"/>
+  </g>
+</svg>
