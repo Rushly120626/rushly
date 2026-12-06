@@ -120,7 +120,9 @@
     };
     const carts = store.get('carts', {});          // one cart per restaurant: { restaurantId: { itemId: quantity } }
     const orderTypes = store.get('types', {});     // chosen order type per restaurant
-    let myOrders = store.get('orders', []);        // orders placed on this device: [{ id, status }]
+    // Orders placed on this device: [{ id, token, status }]. The token is the order's secret code;
+    // the server only shows an order to someone who has it. (Entries from before codes existed are dropped.)
+    let myOrders = store.get('orders', []).filter(m => m.token);
     let customer = store.get('customer', { name:'', phone:'', address:'', notes:'' });  // pre-fills checkout
     const saveCarts = () => { store.set('carts', carts); store.set('types', orderTypes); };
 
@@ -172,7 +174,7 @@
     // Remember the latest status of an order placed on this device
     function remember(o) {
       const found = myOrders.find(m => m.id === o.id);
-      if (found) found.status = o.status; else myOrders.unshift({ id: o.id, status: o.status });
+      if (found) found.status = o.status; else myOrders.unshift({ id: o.id, token: o.token, status: o.status });
       store.set('orders', myOrders);
       updateNavDot();
     }
@@ -180,8 +182,10 @@
       const active = myOrders.some(m => m.status !== 'completed');
       $('#my-orders').innerHTML = 'My orders' + (active ? '<span class="dot" aria-label="(active order)"></span>' : '');
     }
-    async function fetchOrder(id) {
-      const res = await fetch('/api/orders/' + id);
+    const tokenFor = id => myOrders.find(m => m.id === id)?.token;
+    async function fetchOrder(id, token) {
+      if (!token) return null;
+      const res = await fetch('/api/orders/' + id, { headers: { 'X-Order-Token': token } });
       if (res.status === 404) return null;
       if (!res.ok) throw new Error('Could not load the order.');
       return res.json();
@@ -222,7 +226,7 @@
       const active = myOrders.find(m => m.status !== 'completed');
       if (!active) return;
       try {
-        const o = await fetchOrder(active.id);
+        const o = await fetchOrder(active.id, active.token);
         if (!o) { myOrders = myOrders.filter(m => m.id !== active.id); store.set('orders', myOrders); updateNavDot(); return; }
         remember(o);
         if (o.status === 'completed' || current || !$('#active')) return;
@@ -347,16 +351,19 @@
     }
 
     // ---- Order tracker screen ----
-    async function showTracker(id) {
+    // token comes from the link (#/order/5/<code>) or from this device's saved orders
+    async function showTracker(id, linkToken) {
       current = null;
+      const token = linkToken || tokenFor(id);
+      const here = location.hash;
       $('#app').innerHTML = '<p class="empty">Loading your order...</p>';
       const draw = async () => {
         let o;
-        try { o = await fetchOrder(id); }
+        try { o = await fetchOrder(id, token); }
         catch { if ($('#live')) $('#live').textContent = 'Cannot reach the server. Retrying...'; return; }
-        if (location.hash !== '#/order/' + id) return;
-        if (!o) { stopPoll(); $('#app').innerHTML = '<div class="track"><div class="panel"><h1>Order not found</h1><p class="meta">We could not find order #' + esc(id) + '.</p><a class="go" href="#/">Back to restaurants</a></div></div>'; return; }
-        remember(o);
+        if (location.hash !== here) return;
+        if (!o) { stopPoll(); $('#app').innerHTML = '<div class="track"><div class="panel"><h1>Order not found</h1><p class="meta">We could not find order #' + esc(id) + ' on this device.</p><a class="go" href="#/">Back to restaurants</a></div></div>'; return; }
+        remember({ ...o, token });
         const status = o.status || 'new';
         const names = stepNames(o.orderType);
         const at = STEPS.indexOf(status);
@@ -380,7 +387,7 @@
         if (status === 'completed') { stopPoll(); return true; }
       };
       const finished = await draw();
-      if (!finished && location.hash === '#/order/' + id && !poll) poll = setInterval(draw, 5000);
+      if (!finished && location.hash === here && !poll) poll = setInterval(draw, 5000);
     }
     function stopPoll() { clearInterval(poll); poll = null; }
 
@@ -393,10 +400,10 @@
         return;
       }
       let found;
-      try { found = (await Promise.all(myOrders.map(m => fetchOrder(m.id)))).filter(Boolean); }
+      try { found = (await Promise.all(myOrders.map(async m => { const o = await fetchOrder(m.id, m.token); return o && { ...o, token: m.token }; }))).filter(Boolean); }
       catch { $('#list').innerHTML = '<p class="error">Could not reach the server. Try again in a moment.</p>'; return; }
       if (location.hash !== '#/orders') return;
-      myOrders = found.map(o => ({ id: o.id, status: o.status }));
+      myOrders = found.map(o => ({ id: o.id, token: o.token, status: o.status }));
       store.set('orders', myOrders);
       updateNavDot();
       found.sort((a, b) => (a.status === 'completed') - (b.status === 'completed') || b.id - a.id);
@@ -407,7 +414,7 @@
         </a>`).join('') : '<p class="empty">No orders on this device yet.</p>';
     }
 
-    // ---- Screens are picked by the URL: #/  #/r/1  #/order/5  #/orders ----
+    // ---- Screens are picked by the URL: #/  #/r/1  #/order/5  #/order/5/<code>  #/orders ----
     function route() {
       stopPoll();
       const h = location.hash;
@@ -418,7 +425,7 @@
         $('#app').innerHTML = '<p class="empty">Restaurant not found. <a href="#/">See all restaurants</a></p>';
         return;
       }
-      if ((m = h.match(/^#\/order\/(\d+)/))) return showTracker(parseInt(m[1]));
+      if ((m = h.match(/^#\/order\/(\d+)(?:\/([\w-]+))?/))) return showTracker(parseInt(m[1]), m[2]);
       if (h === '#/orders') return showMyOrders();
       showHome();
     }

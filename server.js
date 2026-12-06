@@ -8,6 +8,7 @@ require('dotenv').config();
 // Import restaurant and order routes
 const restaurantRoutes = require('./routes/restaurants');
 const orderRoutes = require('./routes/orders');
+const kitchenAuth = require('./routes/kitchenAuth');
 
 // Create the Express app
 const app = express();
@@ -22,6 +23,7 @@ app.use(express.static('public'));
 // API routes
 app.use('/api/restaurants', restaurantRoutes);
 app.use('/api/orders', orderRoutes);
+app.use('/api/kitchen', kitchenAuth.router);
 
 // Test route
 app.get('/api/test', (req, res) => {
@@ -32,4 +34,5 @@ app.get('/api/test', (req, res) => {
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`Rushly server is running on port ${PORT}`);
+  if (!process.env.KITCHEN_PASSWORD) console.warn('KITCHEN_PASSWORD is not set in .env: the kitchen board cannot sign in.');
 });

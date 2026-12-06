@@ -39,6 +39,12 @@
     .go:disabled { opacity:0.5; cursor:wait; }
     .empty { color:var(--muted); font-size:14px; }
     .msg { color:#b3261e; }
+    [hidden] { display:none !important; }
+    .link { background:none; border:0; color:var(--muted); font-size:14px; text-decoration:underline; padding:0; }
+    .login { max-width:360px; margin:60px auto; background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:26px; }
+    .login h1 { margin:0 0 6px; font-size:22px; }
+    .login input { display:block; width:100%; margin:14px 0 4px; font:inherit; padding:11px 12px; border:1.5px solid var(--line); border-radius:10px; }
+    .login input:focus-visible { outline:3px solid #ffb300; outline-offset:2px; }
   </style>
 </head>
 <body>
@@ -47,9 +53,18 @@
     <div class="tools">
       <label class="toggle"><input type="checkbox" id="showDone" /> Show completed</label>
       <select id="who" aria-label="Choose restaurant"></select>
+      <button class="link" id="signout" type="button">Sign out</button>
     </div>
   </header>
   <main>
+    <form class="login" id="login" hidden>
+      <h1>Kitchen sign-in</h1>
+      <p class="empty">Orders include customer names, phone numbers and addresses, so this board needs the kitchen password.</p>
+      <label for="pw" class="empty">Password</label>
+      <input id="pw" type="password" autocomplete="current-password" required />
+      <p class="msg" id="login-msg" role="alert"></p>
+      <button class="go" type="submit">Sign in</button>
+    </form>
     <p class="msg" id="msg"></p>
     <div class="board" id="board"></div>
   </main>
@@ -63,6 +78,41 @@
     const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
     const money = n => '$' + Number(n || 0).toFixed(2);
     const TYPES = { delivery:'Delivery', pickup:'Pickup', eatIn:'Eat in' };
+
+    // ---- Sign-in: the server hands out a pass that lasts 12 hours (routes/kitchenAuth.js) ----
+    let pass = localStorage.getItem('rushly-kitchen-pass') || '';
+    let timer = null;
+    const authed = (url, opts = {}) => fetch(url, { ...opts, headers: { ...(opts.headers || {}), Authorization: 'Bearer ' + pass } });
+    function showLogin(message) {
+      pass = ''; localStorage.removeItem('rushly-kitchen-pass');
+      clearInterval(timer); timer = null;
+      orders = []; $('#board').innerHTML = ''; $('#msg').textContent = '';
+      document.querySelector('.tools').hidden = true;
+      $('#login').hidden = false;
+      $('#login-msg').textContent = message || '';
+      $('#pw').focus();
+    }
+    function showBoard() {
+      $('#login').hidden = true;
+      document.querySelector('.tools').hidden = false;
+      refresh();
+      if (!timer) timer = setInterval(refresh, 5000);
+    }
+    $('#login').addEventListener('submit', async e => {
+      e.preventDefault();
+      $('#login-msg').textContent = 'Signing in...';
+      try {
+        const res = await fetch('/api/kitchen/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: $('#pw').value }) });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message);
+        pass = data.token; localStorage.setItem('rushly-kitchen-pass', pass);
+        $('#pw').value = '';
+        showBoard();
+      } catch (err) {
+        $('#login-msg').textContent = err.message || 'Cannot reach the server.';
+      }
+    });
+    $('#signout').addEventListener('click', () => showLogin('Signed out.'));
 
     // What happens when the button on a card is pressed
     const NEXT = {
@@ -113,7 +163,8 @@
     // Get the latest orders from the server (runs every 5 seconds)
     async function refresh() {
       try {
-        const res = await fetch('/api/orders');
+        const res = await authed('/api/orders');
+        if (res.status === 401) return showLogin('Please sign in again.');
         orders = await res.json();
         $('#msg').textContent = '';
         render();
@@ -128,11 +179,12 @@
       const id = parseInt(b.dataset.id);
       busy.add(id); render();
       try {
-        const res = await fetch('/api/orders/' + id, {
+        const res = await authed('/api/orders/' + id, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ status: b.dataset.status })
         });
+        if (res.status === 401) { busy.delete(id); return showLogin('Please sign in again.'); }
         if (!res.ok) throw new Error();
       } catch (err) {
         $('#msg').textContent = 'Could not update order #' + id + '. Try again.';
@@ -156,8 +208,7 @@
         $('#who').value = selected;
         if ($('#who').value !== selected) { selected = 'all'; $('#who').value = 'all'; }
       } catch (err) { /* the order board still works without the list */ }
-      refresh();
-      setInterval(refresh, 5000);
+      if (pass) showBoard(); else showLogin();
     }
     start();
   </script>
