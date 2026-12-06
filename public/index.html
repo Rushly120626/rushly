@@ -80,6 +80,7 @@
     .field input, .field textarea { display:block; width:100%; margin-top:4px; font:inherit; font-weight:400; padding:10px 12px; border:1.5px solid var(--line); border-radius:10px; }
     .field textarea { resize:vertical; min-height:60px; }
     .field small { color:var(--muted); font-weight:400; }
+    .hp { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
 
     /* Order tracker */
     .panel { background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:22px; }
@@ -101,7 +102,7 @@
     .order-row { display:flex; justify-content:space-between; align-items:center; gap:14px; background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; color:inherit; text-decoration:none; }
     .order-row:hover { box-shadow:0 4px 14px rgba(0,0,0,0.08); }
     .pill { font-size:13px; font-weight:700; border-radius:999px; padding:3px 12px; white-space:nowrap; background:#fff1ea; color:#b32d00; }
-    .pill.completed { background:#eef0f2; color:var(--muted); }
+    .pill.completed, .pill.cancelled { background:#eef0f2; color:var(--muted); }
     .pill.ready { background:#e3f5ea; color:var(--ok); }
   </style>
 </head>
@@ -151,12 +152,14 @@
 
     // ---- Order status wording ----
     const STEPS = ['new', 'preparing', 'ready', 'completed'];
+    const isOpen = status => status !== 'completed' && status !== 'cancelled';
     function stepNames(type) {
       return {
         new: 'Received',
         preparing: 'Preparing',
         ready: type === 'pickup' ? 'Ready for pickup' : type === 'eatIn' ? 'Coming to your table' : 'On its way',
-        completed: type === 'pickup' ? 'Picked up' : type === 'eatIn' ? 'Served' : 'Delivered'
+        completed: type === 'pickup' ? 'Picked up' : type === 'eatIn' ? 'Served' : 'Delivered',
+        cancelled: 'Cancelled'
       };
     }
     function headline(o) {
@@ -167,7 +170,8 @@
         ready: o.orderType === 'pickup' ? `Your order is ready. Head to ${where} to pick it up.`
              : o.orderType === 'eatIn' ? 'Your food is ready and on its way to your table.'
              : 'Your food is ready and heading to you.',
-        completed: 'All done. Enjoy your meal!'
+        completed: 'All done. Enjoy your meal!',
+        cancelled: `${where} cancelled this order. Please call them if you have questions.`
       }[o.status || 'new'];
     }
 
@@ -179,7 +183,7 @@
       updateNavDot();
     }
     function updateNavDot() {
-      const active = myOrders.some(m => m.status !== 'completed');
+      const active = myOrders.some(m => isOpen(m.status));
       $('#my-orders').innerHTML = 'My orders' + (active ? '<span class="dot" aria-label="(active order)"></span>' : '');
     }
     const tokenFor = id => myOrders.find(m => m.id === id)?.token;
@@ -223,13 +227,13 @@
 
     // A banner for the newest order that is still in progress
     async function showActiveStrip() {
-      const active = myOrders.find(m => m.status !== 'completed');
+      const active = myOrders.find(m => isOpen(m.status));
       if (!active) return;
       try {
         const o = await fetchOrder(active.id, active.token);
         if (!o) { myOrders = myOrders.filter(m => m.id !== active.id); store.set('orders', myOrders); updateNavDot(); return; }
         remember(o);
-        if (o.status === 'completed' || current || !$('#active')) return;
+        if (!isOpen(o.status) || current || !$('#active')) return;
         $('#active').innerHTML = `<a class="active-strip" href="#/order/${o.id}">
           <span>Order #${o.id} from ${esc(o.restaurantName)}: <b>${esc(stepNames(o.orderType)[o.status])}</b></span><span>Track ›</span></a>`;
       } catch { /* the banner is optional */ }
@@ -293,6 +297,7 @@
             <label class="field">Name<input name="name" autocomplete="name" required value="${esc(customer.name)}" /></label>
             <label class="field">Phone<input name="phone" type="tel" autocomplete="tel" required value="${esc(customer.phone)}" /></label>
             ${type === 'delivery' ? `<label class="field">Delivery address<input name="address" autocomplete="street-address" required value="${esc(customer.address)}" /></label>` : ''}
+            <div class="hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off" /></label></div>
             <label class="field">Notes for the kitchen <small>(optional)</small><textarea name="notes" placeholder="${type === 'eatIn' ? 'Table number, allergies...' : 'Allergies, gate code...'}">${esc(customer.notes)}</textarea></label>
             <button class="go" type="submit" ${sending ? 'disabled' : ''}>${sending ? 'Sending...' : 'Place order | ' + money(cartTotal(lines))}</button>
           </form>
@@ -328,12 +333,12 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            items: lines.map(l => ({ id: l.id, name: l.name, price: l.price, quantity: l.quantity })),
+            // The server looks up names and prices itself; it only needs ids and amounts
+            items: lines.map(l => ({ id: l.id, quantity: l.quantity })),
             orderType: type,
-            total: Number(cartTotal(lines).toFixed(2)),
             restaurantId: r.id,
-            restaurantName: r.name,
-            customer
+            customer,
+            website: $('#checkout')?.elements.website?.value || ''   // hidden bot trap, empty for people
           })
         });
         const data = await res.json();
@@ -373,8 +378,8 @@
             <p class="meta">Order #${o.id} | ${esc(TYPE_NAMES[o.orderType] || o.orderType)} | ${new Date(o.createdAt).toLocaleTimeString([], { hour:'numeric', minute:'2-digit' })}</p>
             <h1>${esc(o.restaurantName)}</h1>
             <p class="headline">${headline(o)}</p>
-            <ol class="steps">${STEPS.map((s, i) => `<li class="${i < at || status === 'completed' ? 'done' : i === at ? 'now' : ''}" ${i === at ? 'aria-current="step"' : ''}>${esc(names[s])}</li>`).join('')}</ol>
-            <p class="live" id="live">${status === 'completed' ? '' : 'This page updates by itself.'}</p>
+            ${status === 'cancelled' ? '' : `<ol class="steps">${STEPS.map((s, i) => `<li class="${i < at || status === 'completed' ? 'done' : i === at ? 'now' : ''}" ${i === at ? 'aria-current="step"' : ''}>${esc(names[s])}</li>`).join('')}</ol>`}
+            <p class="live" id="live">${isOpen(status) ? 'This page updates by itself.' : ''}</p>
           </div>
           <div class="panel">
             <h2 style="margin:0 0 8px;font-size:19px">Your order</h2>
@@ -384,7 +389,7 @@
           </div>
           <a class="back" href="#/orders">‹ All my orders</a>
         </div>`;
-        if (status === 'completed') { stopPoll(); return true; }
+        if (!isOpen(status)) { stopPoll(); return true; }
       };
       const finished = await draw();
       if (!finished && location.hash === here && !poll) poll = setInterval(draw, 5000);
@@ -406,7 +411,7 @@
       myOrders = found.map(o => ({ id: o.id, token: o.token, status: o.status }));
       store.set('orders', myOrders);
       updateNavDot();
-      found.sort((a, b) => (a.status === 'completed') - (b.status === 'completed') || b.id - a.id);
+      found.sort((a, b) => !isOpen(a.status) - !isOpen(b.status) || b.id - a.id);
       $('#list').innerHTML = found.length ? found.map(o => `<a class="order-row" href="#/order/${o.id}">
           <span><b>${esc(o.restaurantName)}</b>
             <span class="meta" style="display:block">#${o.id} | ${new Date(o.createdAt).toLocaleDateString([], { month:'short', day:'numeric' })} | ${(o.items || []).reduce((n, i) => n + qtyOf(i), 0)} items | ${money(o.total)}</span></span>
