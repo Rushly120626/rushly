@@ -1,0 +1,30 @@
+[
+  {
+    "id": 1,
+    "name": "Pizza Palace",
+    "address": "123 Main St, Bloomsburg PA",
+    "cuisine": "Italian",
+    "rating": 4.5,
+    "image": "🍕",
+    "orderTypes": ["delivery", "pickup", "eatIn"],
+    "menu": [
+      { "id": 1, "name": "Pepperoni Pizza", "price": 12.99 },
+      { "id": 2, "name": "Cheese Pizza", "price": 10.99 },
+      { "id": 3, "name": "Garlic Bread", "price": 4.99 }
+    ]
+  },
+  {
+    "id": 2,
+    "name": "Burger Barn",
+    "address": "456 Market St, Bloomsburg PA",
+    "cuisine": "American",
+    "rating": 4.2,
+    "image": "🍔",
+    "orderTypes": ["delivery", "pickup"],
+    "menu": [
+      { "id": 1, "name": "Classic Burger", "price": 8.99 },
+      { "id": 2, "name": "Cheese Burger", "price": 9.99 },
+      { "id": 3, "name": "Fries", "price": 3.99 }
+    ]
+  }
+]
