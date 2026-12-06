@@ -8,9 +8,9 @@
     "image": "🍕",
     "orderTypes": ["delivery", "pickup", "eatIn"],
     "menu": [
-      { "id": 1, "name": "Pepperoni Pizza", "price": 12.99 },
-      { "id": 2, "name": "Cheese Pizza", "price": 10.99 },
-      { "id": 3, "name": "Garlic Bread", "price": 4.99 }
+      { "id": 1, "name": "Pepperoni Pizza", "price": 12.99, "category": "Pizzas", "description": "Crispy pepperoni, mozzarella and house tomato sauce on a hand-tossed crust." },
+      { "id": 2, "name": "Cheese Pizza", "price": 10.99, "category": "Pizzas", "description": "Classic mozzarella and tomato sauce, baked golden." },
+      { "id": 3, "name": "Garlic Bread", "price": 4.99, "category": "Sides", "description": "Toasted bread brushed with garlic butter and herbs." }
     ]
   },
   {
@@ -22,9 +22,9 @@
     "image": "🍔",
     "orderTypes": ["delivery", "pickup"],
     "menu": [
-      { "id": 1, "name": "Classic Burger", "price": 8.99 },
-      { "id": 2, "name": "Cheese Burger", "price": 9.99 },
-      { "id": 3, "name": "Fries", "price": 3.99 }
+      { "id": 1, "name": "Classic Burger", "price": 8.99, "category": "Burgers", "description": "Beef patty, lettuce, tomato, onion and house sauce on a toasted bun." },
+      { "id": 2, "name": "Cheese Burger", "price": 9.99, "category": "Burgers", "description": "Our classic burger topped with melted American cheese." },
+      { "id": 3, "name": "Fries", "price": 3.99, "category": "Sides", "description": "Golden, crispy and lightly salted." }
     ]
   }
 ]

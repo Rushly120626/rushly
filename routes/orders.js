@@ -1,5 +1,5 @@
 // Rushly Orders Route
-// Saves which restaurant each order belongs to
+// Saves which restaurant each order belongs to and who ordered it
 
 const express = require('express');
 const fs = require('fs');
@@ -35,21 +35,32 @@ router.get('/:id', (req, res) => {
   res.json(order);
 });
 
-// POST new order - must include restaurantId
+// POST new order - must include restaurantId and the customer's details
 router.post('/', (req, res) => {
-  const { items, orderType, total, restaurantId, restaurantName } = req.body;
+  const { items, orderType, total, restaurantId, restaurantName, customer } = req.body;
   if (!items || items.length === 0) {
     return res.status(400).json({ message: 'Cart is empty' });
   }
 
+  // Customer details: name and phone always, address only for delivery
+  const type = orderType || 'delivery';
+  const name = String(customer?.name || '').trim();
+  const phone = String(customer?.phone || '').trim();
+  const address = String(customer?.address || '').trim();
+  const notes = String(customer?.notes || '').trim();
+  if (!name) return res.status(400).json({ message: 'Please enter your name.' });
+  if (phone.replace(/\D/g, '').length < 7) return res.status(400).json({ message: 'Please enter a valid phone number.' });
+  if (type === 'delivery' && !address) return res.status(400).json({ message: 'Please enter a delivery address.' });
+
   const orders = readOrders();
   const newOrder = {
-    id: orders.length + 1,
+    id: orders.reduce((max, o) => Math.max(max, o.id), 0) + 1,
     items,
-    orderType: orderType || 'delivery',
+    orderType: type,
     total,
     restaurantId: restaurantId || null,
     restaurantName: restaurantName || 'Unknown',
+    customer: { name, phone, address: type === 'delivery' ? address : '', notes },
     status: 'new',
     createdAt: new Date().toISOString()
   };
