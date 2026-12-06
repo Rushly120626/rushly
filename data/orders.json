@@ -45,6 +45,7 @@
     ],
     "orderType": "pickup",
     "total": 8.99,
-    "createdAt": "2026-12-06T11:43:37.993Z"
+    "createdAt": "2026-12-06T11:43:37.993Z",
+    "status": "preparing"
   }
 ]
