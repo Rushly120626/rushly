@@ -20,7 +20,7 @@
     .logo { display:flex; align-items:center; gap:10px; font-weight:800; font-size:26px; color:var(--primary); text-decoration:none; }
     .logo img { width:38px; height:38px; }
     .nav { display:flex; align-items:center; gap:18px; font-size:15px; }
-    .nav a { color:var(--ink); font-weight:700; text-decoration:none; position:relative; }
+    .nav a { color:var(--ink); font-weight:700; text-decoration:none; position:relative; white-space:nowrap; }
     .nav .dot { position:absolute; top:-3px; right:-9px; width:8px; height:8px; border-radius:50%; background:var(--primary); }
     .where { color:var(--muted); }
     @media (max-width:520px){ .where { display:none; } }
@@ -36,29 +36,53 @@
     .chips { display:flex; gap:8px; overflow-x:auto; padding:12px 2px 8px; margin-bottom:12px; }
     .chip { border:1.5px solid var(--line); background:#fff; border-radius:999px; padding:7px 18px; white-space:nowrap; font-weight:600; color:var(--ink); text-decoration:none; font-size:15px; }
     .chip.on { background:var(--ink); color:#fff; border-color:var(--ink); }
-    .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:22px; }
+    .section-title { font-size:22px; margin:8px 0 14px; }
+    .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:26px 22px; }
     .card { display:block; color:inherit; text-decoration:none; }
-    .art { font-size:56px; line-height:1; display:flex; align-items:flex-end; justify-content:space-between; padding:14px; height:150px; border-radius:var(--radius); background:linear-gradient(180deg,#fff4e8,#ffe0c8); }
-    .card:hover .art { box-shadow:0 6px 18px rgba(0,0,0,0.12); }
-    .card b { display:block; font-size:18px; margin-top:10px; }
-    .meta { color:var(--muted); font-size:14px; margin:2px 0 0; }
+    .photo { position:relative; height:180px; border-radius:var(--radius); overflow:hidden; background:linear-gradient(180deg,#fff4e8,#ffe0c8); display:flex; align-items:center; justify-content:center; font-size:56px; }
+    .photo img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transition:transform 0.3s; }
+    .card:hover .photo img { transform:scale(1.04); }
+    .photo .badge { position:absolute; top:12px; left:12px; }
+    .photo .eta { position:absolute; bottom:12px; right:12px; background:#fff; color:var(--ink); border-radius:999px; padding:4px 12px; font-size:13px; font-weight:700; box-shadow:0 2px 8px rgba(0,0,0,0.15); }
+    .card-top { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:12px; }
+    .card-top b { font-size:18px; }
+    .rating { background:#f0f0f3; border-radius:999px; padding:2px 10px; font-size:13px; font-weight:700; white-space:nowrap; }
+    .meta { color:var(--muted); font-size:14px; margin:3px 0 0; }
     .badge { font-size:13px; font-weight:700; background:#ffb300; color:#1a1a1f; border-radius:999px; padding:3px 12px; }
 
     /* Restaurant: menu and cart */
     .back { display:inline-block; color:var(--primary); font-weight:700; text-decoration:none; margin-bottom:12px; }
-    .banner { height:170px; }
+    .cover { position:relative; height:280px; border-radius:20px; overflow:hidden; background:linear-gradient(135deg,#ff3d00,#ff7a18); }
+    .cover img { width:100%; height:100%; object-fit:cover; display:block; }
+    .cover::after { content:''; position:absolute; inset:0; background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,0.72)); }
+    .cover-text { position:absolute; left:26px; right:26px; bottom:22px; z-index:1; color:#fff; }
+    .cover-text h1 { margin:0; color:#fff; text-shadow:0 2px 12px rgba(0,0,0,0.3); }
+    .cover-text p { margin:4px 0 0; font-size:17px; opacity:0.95; }
     h1 { font-size:clamp(1.8rem,5vw,2.6rem); margin:16px 0 4px; }
+    .facts { display:flex; flex-wrap:wrap; gap:8px 18px; margin:16px 0 0; padding:0; list-style:none; color:var(--muted); font-size:15px; }
+    .facts b { color:var(--ink); }
+    @media (max-width:600px){ .cover { height:210px; } .cover-text { left:18px; bottom:16px; } }
     .grid { display:grid; grid-template-columns:1fr 360px; gap:28px; align-items:start; margin-top:18px; }
     .menu-nav { position:sticky; top:63px; z-index:5; background:var(--bg); padding:8px 0; margin:0; }
     .menu-nav .chip { font-size:14px; padding:6px 14px; }
     .cat { font-size:20px; margin:22px 0 4px; scroll-margin-top:120px; }
-    .item { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:14px 0; border-bottom:1px solid var(--line); }
-    .item p { color:var(--muted); font-size:14px; margin:4px 0 0; line-height:1.4; }
-    .price { font-weight:700; white-space:nowrap; text-align:right; }
-    .add, .qty button { border:1.5px solid var(--primary); background:transparent; color:var(--primary); border-radius:8px; padding:4px 14px; font-weight:700; margin-top:6px; }
-    .add:hover, .qty button:hover { background:var(--primary); color:#fff; }
+    .items { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px; }
+    .item { display:flex; justify-content:space-between; gap:14px; background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px; min-height:136px; }
+    .item-text { display:flex; flex-direction:column; min-width:0; }
+    .item-text b { font-size:16px; }
+    .item p { color:var(--muted); font-size:14px; margin:5px 0 8px; line-height:1.4; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .price { font-weight:700; margin-top:auto; }
+    .pop { color:var(--primary); font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:0.04em; }
+    .thumb { position:relative; flex:none; width:108px; height:108px; border-radius:12px; overflow:hidden; background:#f0f0f3; }
+    .thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+    .thumb .add, .thumb .qty { position:absolute; right:6px; bottom:6px; }
+    .add { width:34px; height:34px; border-radius:50%; border:0; background:#fff; color:var(--ink); font-size:22px; font-weight:700; line-height:1; box-shadow:0 2px 8px rgba(0,0,0,0.25); }
+    .add:hover { background:var(--primary); color:#fff; }
     .qty { white-space:nowrap; }
-    .qty button { padding:0 9px; margin:0 4px; min-width:28px; }
+    .qty button { border:1.5px solid var(--primary); background:transparent; color:var(--primary); border-radius:8px; font-weight:700; padding:0 9px; margin:0 4px; min-width:28px; }
+    .qty button:hover { background:var(--primary); color:#fff; }
+    .thumb .qty { background:#fff; border-radius:999px; padding:3px 2px; font-weight:700; font-size:14px; box-shadow:0 2px 8px rgba(0,0,0,0.25); }
+    .thumb .qty button { border:0; margin:0 2px; padding:0 7px; min-width:24px; border-radius:50%; }
     .cart { position:sticky; top:84px; background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:18px; }
     .cart h2 { margin:0 0 10px; font-size:19px; }
     .row { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 0; }
@@ -204,6 +228,7 @@
         <div id="active"></div>
         <div class="search"><input id="search" type="search" placeholder="Search restaurants or food" aria-label="Search restaurants or food" value="${esc(search)}" /></div>
         <div class="chips">${cuisines.map(c => `<button class="chip ${c === category ? 'on' : ''}" data-cuisine="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+        <h2 class="section-title">Restaurants near you</h2>
         <div class="cards" id="cards"></div>`;
       showCards();
       showActiveStrip();
@@ -213,14 +238,16 @@
       const s = search.trim().toLowerCase();
       const list = restaurants.filter(r =>
         (category === 'All' || r.cuisine === category) &&
-        (!s || (r.name + ' ' + r.cuisine + ' ' + r.menu.map(m => m.name + ' ' + (m.description || '')).join(' ')).toLowerCase().includes(s)));
+        (!s || (r.name + ' ' + r.cuisine + ' ' + (r.tagline || '') + ' ' + r.menu.map(m => m.name + ' ' + (m.description || '')).join(' ')).toLowerCase().includes(s)));
       $('#cards').innerHTML = list.length ? list.map(r => {
         const count = cartLines(r).reduce((n, l) => n + l.quantity, 0);
         return `<a class="card" href="#/r/${r.id}">
-          <div class="art"><span>${esc(r.image)}</span>${count ? `<span class="badge">${count} in cart</span>` : ''}</div>
-          <b>${esc(r.name)}</b>
-          <p class="meta">${esc(r.cuisine)} | ⭐ ${r.rating} | ${r.orderTypes.map(t => TYPE_NAMES[t] || t).join(', ')}</p>
-          <p class="meta">${esc(r.address)}</p>
+          <div class="photo">${esc(r.image)}${r.cover ? `<img src="${esc(r.cover)}" alt="" loading="lazy" onerror="this.remove()" />` : ''}
+            ${count ? `<span class="badge">${count} in cart</span>` : ''}
+            ${r.deliveryTime ? `<span class="eta">${esc(r.deliveryTime)}</span>` : ''}</div>
+          <div class="card-top"><b>${esc(r.name)}</b><span class="rating">★ ${r.rating}</span></div>
+          <p class="meta">${[r.cuisine, r.priceLevel, r.orderTypes.map(t => TYPE_NAMES[t] || t).join(', ')].filter(Boolean).map(esc).join(' · ')}</p>
+          ${r.tagline ? `<p class="meta">${esc(r.tagline)}</p>` : ''}
         </a>`;
       }).join('') : '<p class="empty">No restaurants match. Try a different search or cuisine.</p>';
     }
@@ -245,12 +272,18 @@
       step = 'cart';
       errorMsg = '';
       if (!orderTypes[r.id] || !r.orderTypes.includes(orderTypes[r.id])) orderTypes[r.id] = r.orderTypes[0];
-      const cats = [...new Set(r.menu.map(m => m.category || 'Menu'))];
+      const cats = menuSections(r).map(s => s.title);
       $('#app').innerHTML = `
         <a class="back" href="#/">‹ All restaurants</a>
-        <div class="art banner"><span>${esc(r.image)}</span></div>
-        <h1>${esc(r.name)}</h1>
-        <p class="meta">${esc(r.cuisine)} | ⭐ ${r.rating} | ${esc(r.address)}</p>
+        <div class="cover">${r.cover ? `<img src="${esc(r.cover)}" alt="" onerror="this.remove()" />` : ''}
+          <div class="cover-text"><h1>${esc(r.name)}</h1>${r.tagline ? `<p>${esc(r.tagline)}</p>` : ''}</div></div>
+        <ul class="facts">
+          <li><b>★ ${r.rating}</b></li>
+          <li>${[r.cuisine, r.priceLevel].filter(Boolean).map(esc).join(' · ')}</li>
+          ${r.deliveryTime ? `<li>🕒 ${esc(r.deliveryTime)}</li>` : ''}
+          <li>📍 ${esc(r.address)}</li>
+          <li>${r.orderTypes.map(t => TYPE_NAMES[t] || t).join(' · ')}</li>
+        </ul>
         <div class="grid">
           <div>
             ${cats.length > 1 ? `<div class="chips menu-nav">${cats.map((c, i) => `<button class="chip" data-jump="cat-${i}">${esc(c)}</button>`).join('')}</div>` : ''}
@@ -263,19 +296,31 @@
       window.scrollTo(0, 0);
     }
 
+    // Menu sections: "Popular" first (items marked popular), then each category in menu order
+    function menuSections(r) {
+      const cats = [...new Set(r.menu.map(m => m.category || 'Menu'))];
+      const popular = r.menu.filter(m => m.popular);
+      return [...(popular.length && cats.length > 1 ? [{ title: 'Popular', items: popular }] : []),
+              ...cats.map(c => ({ title: c, items: r.menu.filter(m => (m.category || 'Menu') === c) }))];
+    }
+
     function showMenu() {
       const r = current;
       const cart = carts[r.id] || {};
-      const cats = [...new Set(r.menu.map(m => m.category || 'Menu'))];
-      $('#menu').innerHTML = cats.map((c, i) => `
-        <h2 class="cat" id="cat-${i}">${esc(c)}</h2>
-        ${r.menu.filter(m => (m.category || 'Menu') === c).map(m => `
+      const button = m => cart[m.id]
+        ? `<span class="qty"><button data-dec="${m.id}" aria-label="Remove one ${esc(m.name)}">−</button>${cart[m.id]}<button data-add="${m.id}" aria-label="Add one ${esc(m.name)}">+</button></span>`
+        : `<button class="add" data-add="${m.id}" aria-label="Add ${esc(m.name)}">+</button>`;
+      $('#menu').innerHTML = menuSections(r).map((sec, i) => `
+        <h2 class="cat" id="cat-${i}">${esc(sec.title)}</h2>
+        <div class="items">${sec.items.map(m => `
           <div class="item">
-            <div><b>${esc(m.name)}</b>${m.description ? `<p>${esc(m.description)}</p>` : ''}</div>
-            <div class="price">${money(m.price)}<br>${cart[m.id]
-              ? `<span class="qty"><button data-dec="${m.id}" aria-label="Remove one ${esc(m.name)}">−</button>${cart[m.id]}<button data-add="${m.id}" aria-label="Add one ${esc(m.name)}">+</button></span>`
-              : `<button class="add" data-add="${m.id}" aria-label="Add ${esc(m.name)}">Add</button>`}</div>
-          </div>`).join('')}`).join('');
+            <div class="item-text">
+              ${m.popular && sec.title !== 'Popular' ? '<span class="pop">Popular</span>' : ''}
+              <b>${esc(m.name)}</b>${m.description ? `<p>${esc(m.description)}</p>` : ''}
+              <span class="price">${money(m.price)}</span>
+            </div>
+            <div class="thumb">${m.image ? `<img src="${esc(m.image)}" alt="" loading="lazy" onerror="this.remove()" />` : ''}${button(m)}</div>
+          </div>`).join('')}</div>`).join('');
     }
 
     function showCart() {

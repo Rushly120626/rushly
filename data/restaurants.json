@@ -2,29 +2,509 @@
   {
     "id": 1,
     "name": "Pizza Palace",
-    "address": "123 Main St, Bloomsburg PA",
     "cuisine": "Italian",
+    "tagline": "Hand-tossed pizza from a stone oven",
+    "address": "123 Main St, Bloomsburg PA",
     "rating": 4.5,
+    "priceLevel": "$$",
+    "deliveryTime": "25-35 min",
     "image": "🍕",
-    "orderTypes": ["delivery", "pickup", "eatIn"],
+    "cover": "/images/pizza-palace/cover.jpg",
+    "orderTypes": [
+      "delivery",
+      "pickup",
+      "eatIn"
+    ],
     "menu": [
-      { "id": 1, "name": "Pepperoni Pizza", "price": 12.99, "category": "Pizzas", "description": "Crispy pepperoni, mozzarella and house tomato sauce on a hand-tossed crust." },
-      { "id": 2, "name": "Cheese Pizza", "price": 10.99, "category": "Pizzas", "description": "Classic mozzarella and tomato sauce, baked golden." },
-      { "id": 3, "name": "Garlic Bread", "price": 4.99, "category": "Sides", "description": "Toasted bread brushed with garlic butter and herbs." }
+      {
+        "id": 1,
+        "name": "Pepperoni Pizza",
+        "price": 12.99,
+        "category": "Pizzas",
+        "description": "Crispy pepperoni, mozzarella and house tomato sauce on a hand-tossed crust.",
+        "image": "/images/pizza-palace/pepperoni.jpg",
+        "popular": true
+      },
+      {
+        "id": 2,
+        "name": "Cheese Pizza",
+        "price": 10.99,
+        "category": "Pizzas",
+        "description": "Classic mozzarella and tomato sauce, baked golden.",
+        "image": "/images/pizza-palace/cheese.jpg"
+      },
+      {
+        "id": 4,
+        "name": "Margherita Pizza",
+        "price": 13.49,
+        "category": "Pizzas",
+        "description": "San Marzano tomatoes, fresh mozzarella, basil and a drizzle of olive oil.",
+        "image": "/images/pizza-palace/margherita.jpg",
+        "popular": true
+      },
+      {
+        "id": 5,
+        "name": "Garden Veggie Pizza",
+        "price": 13.99,
+        "category": "Pizzas",
+        "description": "Bell peppers, red onion, tomatoes, sweet corn and jalapeños.",
+        "image": "/images/pizza-palace/garden-veggie.jpg"
+      },
+      {
+        "id": 3,
+        "name": "Garlic Bread",
+        "price": 4.99,
+        "category": "Starters & Sides",
+        "description": "Toasted bread brushed with garlic butter and herbs.",
+        "image": "/images/pizza-palace/garlic-bread.jpg"
+      },
+      {
+        "id": 6,
+        "name": "Mozzarella Sticks",
+        "price": 6.99,
+        "category": "Starters & Sides",
+        "description": "Six golden breaded sticks with a dipping sauce.",
+        "image": "/images/pizza-palace/mozzarella-sticks.jpg"
+      },
+      {
+        "id": 7,
+        "name": "Caesar Salad",
+        "price": 8.49,
+        "category": "Starters & Sides",
+        "description": "Crisp romaine, parmesan, croutons and creamy Caesar dressing.",
+        "image": "/images/pizza-palace/caesar-salad.jpg"
+      },
+      {
+        "id": 8,
+        "name": "Tiramisu",
+        "price": 6.49,
+        "category": "Desserts",
+        "description": "Espresso-soaked ladyfingers layered with mascarpone and cocoa.",
+        "image": "/images/pizza-palace/tiramisu.jpg"
+      }
     ]
   },
   {
     "id": 2,
     "name": "Burger Barn",
-    "address": "456 Market St, Bloomsburg PA",
     "cuisine": "American",
+    "tagline": "Smash burgers, crispy fries and thick shakes",
+    "address": "456 Market St, Bloomsburg PA",
     "rating": 4.2,
+    "priceLevel": "$",
+    "deliveryTime": "20-30 min",
     "image": "🍔",
-    "orderTypes": ["delivery", "pickup"],
+    "cover": "/images/burger-barn/cover.jpg",
+    "orderTypes": [
+      "delivery",
+      "pickup"
+    ],
     "menu": [
-      { "id": 1, "name": "Classic Burger", "price": 8.99, "category": "Burgers", "description": "Beef patty, lettuce, tomato, onion and house sauce on a toasted bun." },
-      { "id": 2, "name": "Cheese Burger", "price": 9.99, "category": "Burgers", "description": "Our classic burger topped with melted American cheese." },
-      { "id": 3, "name": "Fries", "price": 3.99, "category": "Sides", "description": "Golden, crispy and lightly salted." }
+      {
+        "id": 1,
+        "name": "Classic Burger",
+        "price": 8.99,
+        "category": "Burgers",
+        "description": "Beef patty, lettuce, tomato, onion and house sauce on a toasted bun.",
+        "image": "/images/burger-barn/classic.jpg"
+      },
+      {
+        "id": 2,
+        "name": "Cheese Burger",
+        "price": 9.99,
+        "category": "Burgers",
+        "description": "Double-smashed patties with melted American cheese and pickles.",
+        "image": "/images/burger-barn/cheese.jpg",
+        "popular": true
+      },
+      {
+        "id": 4,
+        "name": "Bacon Burger",
+        "price": 10.99,
+        "category": "Burgers",
+        "description": "Crispy bacon, cheddar, lettuce, tomato and red onion.",
+        "image": "/images/burger-barn/bacon.jpg",
+        "popular": true
+      },
+      {
+        "id": 5,
+        "name": "Double Stack",
+        "price": 12.49,
+        "category": "Burgers",
+        "description": "Two smashed patties, double cheese and grilled onions. Bring an appetite.",
+        "image": "/images/burger-barn/double-stack.jpg"
+      },
+      {
+        "id": 6,
+        "name": "Crispy Chicken Sandwich",
+        "price": 9.49,
+        "category": "Burgers",
+        "description": "Buttermilk-fried chicken, pickles and mayo on a brioche bun.",
+        "image": "/images/burger-barn/chicken-sandwich.jpg"
+      },
+      {
+        "id": 3,
+        "name": "Fries",
+        "price": 3.99,
+        "category": "Sides",
+        "description": "Golden, crispy and lightly salted.",
+        "image": "/images/burger-barn/fries.jpg"
+      },
+      {
+        "id": 7,
+        "name": "Onion Rings",
+        "price": 4.49,
+        "category": "Sides",
+        "description": "Thick-cut onions in a crunchy beer batter.",
+        "image": "/images/burger-barn/onion-rings.jpg"
+      },
+      {
+        "id": 8,
+        "name": "Chocolate Shake",
+        "price": 5.49,
+        "category": "Shakes",
+        "description": "Hand-spun chocolate shake topped with whipped cream.",
+        "image": "/images/burger-barn/chocolate-shake.jpg"
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "name": "Casa Taco",
+    "cuisine": "Mexican",
+    "tagline": "Street tacos, burritos and fresh guac",
+    "address": "78 Center St, Bloomsburg PA",
+    "rating": 4.6,
+    "priceLevel": "$",
+    "deliveryTime": "20-30 min",
+    "image": "🌮",
+    "cover": "/images/casa-taco/cover.jpg",
+    "orderTypes": [
+      "delivery",
+      "pickup",
+      "eatIn"
+    ],
+    "menu": [
+      {
+        "id": 1,
+        "name": "Al Pastor Tacos",
+        "price": 10.49,
+        "category": "Tacos",
+        "description": "Three tacos with marinated pork, onion, cilantro and lime.",
+        "image": "/images/casa-taco/al-pastor.jpg",
+        "popular": true
+      },
+      {
+        "id": 2,
+        "name": "Shredded Beef Tacos",
+        "price": 10.99,
+        "category": "Tacos",
+        "description": "Three tacos with slow-braised beef, white onion and cilantro.",
+        "image": "/images/casa-taco/shredded-beef.jpg"
+      },
+      {
+        "id": 3,
+        "name": "Chicken Tinga Tacos",
+        "price": 9.99,
+        "category": "Tacos",
+        "description": "Three tacos with smoky chipotle chicken and fresh salsa.",
+        "image": "/images/casa-taco/chicken-tinga.jpg"
+      },
+      {
+        "id": 4,
+        "name": "Carne Asada Burrito",
+        "price": 11.99,
+        "category": "Burritos & Quesadillas",
+        "description": "Grilled steak, rice, beans, pico de gallo and cheese.",
+        "image": "/images/casa-taco/burrito.jpg",
+        "popular": true
+      },
+      {
+        "id": 5,
+        "name": "Cheese Quesadilla",
+        "price": 8.49,
+        "category": "Burritos & Quesadillas",
+        "description": "Crispy flour tortilla with melted cheese, served with crema and salsa.",
+        "image": "/images/casa-taco/quesadilla.jpg"
+      },
+      {
+        "id": 6,
+        "name": "Loaded Nachos",
+        "price": 9.49,
+        "category": "Sides",
+        "description": "Tortilla chips, queso, pico de gallo, guacamole and crema.",
+        "image": "/images/casa-taco/nachos.jpg"
+      },
+      {
+        "id": 7,
+        "name": "Chips & Guacamole",
+        "price": 5.99,
+        "category": "Sides",
+        "description": "Warm tortilla chips with guacamole made fresh every morning.",
+        "image": "/images/casa-taco/chips-guacamole.jpg"
+      },
+      {
+        "id": 8,
+        "name": "Churros",
+        "price": 4.99,
+        "category": "Desserts",
+        "description": "Crispy churros rolled in cinnamon sugar.",
+        "image": "/images/casa-taco/churros.jpg"
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "name": "Sakura Sushi",
+    "cuisine": "Japanese",
+    "tagline": "Fresh rolls, nigiri and rich ramen",
+    "address": "301 East St, Bloomsburg PA",
+    "rating": 4.7,
+    "priceLevel": "$$",
+    "deliveryTime": "30-40 min",
+    "image": "🍣",
+    "cover": "/images/sakura-sushi/cover.jpg",
+    "orderTypes": [
+      "delivery",
+      "pickup",
+      "eatIn"
+    ],
+    "menu": [
+      {
+        "id": 1,
+        "name": "Spicy Tuna Roll",
+        "price": 11.99,
+        "category": "Rolls",
+        "description": "Tuna, cucumber and spicy mayo, topped with tobiko and microgreens.",
+        "image": "/images/sakura-sushi/spicy-tuna.jpg",
+        "popular": true
+      },
+      {
+        "id": 2,
+        "name": "Salmon Roll",
+        "price": 8.99,
+        "category": "Rolls",
+        "description": "Six pieces of fresh salmon wrapped in rice and nori.",
+        "image": "/images/sakura-sushi/salmon-roll.jpg"
+      },
+      {
+        "id": 3,
+        "name": "Sunset Roll",
+        "price": 13.49,
+        "category": "Rolls",
+        "description": "Crab and avocado inside, topped with salmon and salmon roe.",
+        "image": "/images/sakura-sushi/sunset-roll.jpg"
+      },
+      {
+        "id": 4,
+        "name": "Salmon Nigiri",
+        "price": 7.49,
+        "category": "Nigiri",
+        "description": "Two slices of fresh salmon over seasoned rice.",
+        "image": "/images/sakura-sushi/salmon-nigiri.jpg"
+      },
+      {
+        "id": 5,
+        "name": "Chef's Nigiri Set",
+        "price": 18.99,
+        "category": "Nigiri",
+        "description": "Eight pieces of the chef's daily selection.",
+        "image": "/images/sakura-sushi/nigiri-set.jpg",
+        "popular": true
+      },
+      {
+        "id": 6,
+        "name": "Tonkotsu Ramen",
+        "price": 14.49,
+        "category": "Ramen",
+        "description": "Rich pork broth, chashu pork, soft egg, corn and scallions.",
+        "image": "/images/sakura-sushi/tonkotsu-ramen.jpg",
+        "popular": true
+      },
+      {
+        "id": 7,
+        "name": "Shrimp Ramen",
+        "price": 15.49,
+        "category": "Ramen",
+        "description": "Savory broth with shrimp, snap peas, soft egg and sesame.",
+        "image": "/images/sakura-sushi/shrimp-ramen.jpg"
+      },
+      {
+        "id": 8,
+        "name": "Pork Gyoza",
+        "price": 6.99,
+        "category": "Small Plates",
+        "description": "Six pan-fried dumplings with a crisp golden bottom.",
+        "image": "/images/sakura-sushi/gyoza.jpg"
+      },
+      {
+        "id": 9,
+        "name": "Miso Soup",
+        "price": 3.49,
+        "category": "Small Plates",
+        "description": "Classic miso broth with tofu and seaweed.",
+        "image": "/images/sakura-sushi/miso-soup.jpg"
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "name": "Sunny Side Diner",
+    "cuisine": "Breakfast",
+    "tagline": "All-day breakfast, made to order",
+    "address": "52 West Main St, Bloomsburg PA",
+    "rating": 4.4,
+    "priceLevel": "$",
+    "deliveryTime": "15-25 min",
+    "image": "🥞",
+    "cover": "/images/sunny-side/cover.jpg",
+    "orderTypes": [
+      "pickup",
+      "eatIn"
+    ],
+    "menu": [
+      {
+        "id": 1,
+        "name": "Buttermilk Pancakes",
+        "price": 8.99,
+        "category": "Breakfast",
+        "description": "A tall stack with butter and warm maple syrup.",
+        "image": "/images/sunny-side/pancakes.jpg",
+        "popular": true
+      },
+      {
+        "id": 2,
+        "name": "Classic Breakfast",
+        "price": 10.49,
+        "category": "Breakfast",
+        "description": "Two eggs any style, bacon, hash browns and toast.",
+        "image": "/images/sunny-side/classic-breakfast.jpg",
+        "popular": true
+      },
+      {
+        "id": 3,
+        "name": "Banana Berry French Toast",
+        "price": 9.99,
+        "category": "Breakfast",
+        "description": "Thick-cut brioche with bananas, blueberries and syrup.",
+        "image": "/images/sunny-side/french-toast.jpg"
+      },
+      {
+        "id": 4,
+        "name": "Breakfast Burrito",
+        "price": 9.49,
+        "category": "Breakfast",
+        "description": "Scrambled eggs, potatoes, peppers and cheddar in a flour tortilla.",
+        "image": "/images/sunny-side/breakfast-burrito.jpg"
+      },
+      {
+        "id": 5,
+        "name": "Avocado Toast",
+        "price": 8.49,
+        "category": "Toasts",
+        "description": "Smashed avocado on sourdough with cherry tomatoes and chives.",
+        "image": "/images/sunny-side/avocado-toast.jpg"
+      },
+      {
+        "id": 6,
+        "name": "Sunny Egg Toast",
+        "price": 7.49,
+        "category": "Toasts",
+        "description": "A fried egg over smashed avocado on toasted multigrain.",
+        "image": "/images/sunny-side/egg-toast.jpg"
+      },
+      {
+        "id": 7,
+        "name": "Iced Latte",
+        "price": 4.49,
+        "category": "Drinks",
+        "description": "Espresso and cold milk over ice.",
+        "image": "/images/sunny-side/iced-latte.jpg"
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "name": "Sweet Spot Bakery",
+    "cuisine": "Desserts",
+    "tagline": "Fresh-baked treats every morning",
+    "address": "19 Iron St, Bloomsburg PA",
+    "rating": 4.8,
+    "priceLevel": "$",
+    "deliveryTime": "15-25 min",
+    "image": "🧁",
+    "cover": "/images/sweet-spot/cover.jpg",
+    "orderTypes": [
+      "delivery",
+      "pickup"
+    ],
+    "menu": [
+      {
+        "id": 1,
+        "name": "Chocolate Chip Cookies",
+        "price": 5.99,
+        "category": "Cookies & Donuts",
+        "description": "Four chewy cookies loaded with chocolate chips.",
+        "image": "/images/sweet-spot/cookies.jpg",
+        "popular": true
+      },
+      {
+        "id": 4,
+        "name": "Sprinkle Donut",
+        "price": 2.49,
+        "category": "Cookies & Donuts",
+        "description": "Chocolate-glazed donut covered in rainbow sprinkles.",
+        "image": "/images/sweet-spot/sprinkle-donut.jpg"
+      },
+      {
+        "id": 5,
+        "name": "Half-Dozen Donuts",
+        "price": 11.99,
+        "category": "Cookies & Donuts",
+        "description": "Six assorted donuts, picked fresh from the case.",
+        "image": "/images/sweet-spot/donut-box.jpg"
+      },
+      {
+        "id": 2,
+        "name": "Cinnamon Roll",
+        "price": 4.49,
+        "category": "Pastries",
+        "description": "Soft, swirled and topped with cream cheese icing.",
+        "image": "/images/sweet-spot/cinnamon-roll.jpg",
+        "popular": true
+      },
+      {
+        "id": 3,
+        "name": "Butter Croissant",
+        "price": 3.49,
+        "category": "Pastries",
+        "description": "Flaky, golden and made with real butter.",
+        "image": "/images/sweet-spot/croissant.jpg"
+      },
+      {
+        "id": 6,
+        "name": "Vanilla Cupcakes",
+        "price": 7.99,
+        "category": "Cakes",
+        "description": "A box of four with vanilla buttercream and sprinkles.",
+        "image": "/images/sweet-spot/cupcakes.jpg"
+      },
+      {
+        "id": 7,
+        "name": "Classic Cheesecake",
+        "price": 6.49,
+        "category": "Cakes",
+        "description": "Creamy New York-style cheesecake on a graham crust.",
+        "image": "/images/sweet-spot/cheesecake.jpg"
+      },
+      {
+        "id": 8,
+        "name": "Blueberry Cheesecake",
+        "price": 6.99,
+        "category": "Cakes",
+        "description": "Our classic cheesecake topped with blueberry compote.",
+        "image": "/images/sweet-spot/blueberry-cheesecake.jpg"
+      }
     ]
   }
 ]
