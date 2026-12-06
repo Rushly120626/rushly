@@ -27,10 +27,20 @@ function saveOrders(orders) {
   fs.writeFileSync(ordersFile, JSON.stringify(orders, null, 2));
 }
 
-// GET /api/orders - get all orders
+// GET /api/orders - get all orders (for restaurant dashboard)
 router.get('/', (req, res) => {
   const orders = readOrders();
   res.json(orders);
+});
+
+// GET /api/orders/:id - get ONE order (for customer tracking)
+router.get('/:id', (req, res) => {
+  const orders = readOrders();
+  const order = orders.find(o => o.id === parseInt(req.params.id));
+  if (!order) {
+    return res.status(404).json({ message: 'Order not found' });
+  }
+  res.json(order);
 });
 
 // POST /api/orders - create a new order
@@ -61,7 +71,6 @@ router.post('/', (req, res) => {
 });
 
 // PATCH /api/orders/:id - update order status
-// Example: PATCH /api/orders/3 with { status: 'preparing' }
 router.patch('/:id', (req, res) => {
   const orders = readOrders();
   const orderId = parseInt(req.params.id);

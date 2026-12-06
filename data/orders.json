@@ -17,7 +17,8 @@
     ],
     "orderType": "delivery",
     "total": 29.97,
-    "createdAt": "2026-12-06T11:36:20.859Z"
+    "createdAt": "2026-12-06T11:36:20.859Z",
+    "status": "completed"
   },
   {
     "id": 2,
@@ -33,7 +34,8 @@
     ],
     "orderType": "delivery",
     "total": 13.98,
-    "createdAt": "2026-12-06T11:42:00.902Z"
+    "createdAt": "2026-12-06T11:42:00.902Z",
+    "status": "completed"
   },
   {
     "id": 3,
@@ -46,6 +48,27 @@
     "orderType": "pickup",
     "total": 8.99,
     "createdAt": "2026-12-06T11:43:37.993Z",
-    "status": "preparing"
+    "status": "completed"
+  },
+  {
+    "id": 4,
+    "items": [
+      {
+        "name": "Pepperoni Pizza",
+        "price": 12.99
+      },
+      {
+        "name": "Garlic Bread",
+        "price": 4.99
+      },
+      {
+        "name": "Cheese Burger",
+        "price": 9.99
+      }
+    ],
+    "orderType": "pickup",
+    "total": 27.97,
+    "status": "completed",
+    "createdAt": "2026-12-06T12:24:50.016Z"
   }
 ]
