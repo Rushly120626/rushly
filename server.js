@@ -9,12 +9,15 @@ require('dotenv').config();
 const restaurantRoutes = require('./routes/restaurants');
 const orderRoutes = require('./routes/orders');
 const kitchenAuth = require('./routes/kitchenAuth');
+const payments = require('./routes/payments');
 
 // Create the Express app
 const app = express();
 
 // Middleware: allow requests and read JSON
 app.use(cors());
+// Payments come before express.json(): Stripe's webhook needs the raw request body to check its signature
+app.use('/api/payments', payments.router);
 app.use(express.json());
 
 // Serve frontend files from public folder
@@ -34,5 +37,6 @@ app.get('/api/test', (req, res) => {
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`Rushly server is running on port ${PORT}`);
+  if (!payments.enabled()) console.warn('STRIPE_SECRET_KEY is not set in .env: card payments are off, so customers can only pay at the restaurant.');
   if (!process.env.KITCHEN_PASSWORD) console.warn('KITCHEN_PASSWORD is not set in .env: the kitchen board cannot sign in.');
 });
