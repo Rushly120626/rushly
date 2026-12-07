@@ -20,6 +20,7 @@
     select { padding:9px 14px; border-radius:10px; border:1.5px solid var(--line); background:#fff; }
     label.toggle { font-size:14px; color:var(--muted); display:flex; align-items:center; gap:6px; }
     main { max-width:1200px; margin:0 auto; padding:22px 18px 60px; }
+    .opts { display:block; font-size:14px; font-weight:700; color:#b3361a; margin:2px 0 0; }
     .board { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; align-items:start; }
     @media (max-width:860px) { .board { grid-template-columns:1fr; } }
     .col h2 { font-size:17px; margin:0 0 10px; display:flex; justify-content:space-between; }
@@ -145,7 +146,7 @@
     }
 
     function card(o) {
-      const items = (o.items || []).map(i => `<li><span><b>${i.quantity ?? i.qty ?? 1} ×</b> ${esc(i.name)}</span></li>`).join('');
+      const items = (o.items || []).map(i => `<li><span><b>${i.quantity ?? i.qty ?? 1} ×</b> ${esc(i.name)}${i.options?.length ? `<span class="opts">${i.options.map(esc).join(' · ')}</span>` : ''}</span></li>`).join('');
       const next = NEXT[o.status];
       return `<div class="order">
         <div class="top"><b>Order #${o.id}</b><span class="age">${ago(o.createdAt)}</span></div>

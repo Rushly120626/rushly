@@ -29,7 +29,7 @@ async function createCheckout(order, req) {
     mode: 'payment',
     line_items: order.items.map(i => ({
       quantity: i.quantity,
-      price_data: { currency: 'usd', unit_amount: Math.round(i.price * 100), product_data: { name: i.name } }
+      price_data: { currency: 'usd', unit_amount: Math.round(i.price * 100), product_data: { name: i.options?.length ? `${i.name} (${i.options.join(', ')})` : i.name } }
     })),
     client_reference_id: String(order.id),
     metadata: { orderId: String(order.id) },
