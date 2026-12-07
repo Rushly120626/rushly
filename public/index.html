@@ -104,6 +104,12 @@
     .field input, .field textarea { display:block; width:100%; margin-top:4px; font:inherit; font-weight:400; padding:10px 12px; border:1.5px solid var(--line); border-radius:10px; }
     .field textarea { resize:vertical; min-height:60px; }
     .field small { color:var(--muted); font-weight:400; }
+    .pay-note { font-size:13px; color:var(--muted); margin:6px 0 0; }
+    .test-note { font-size:13px; background:#fff8e1; border:1px solid #ffe08a; border-radius:10px; padding:8px 10px; margin:10px 0 0; }
+    .paid { color:var(--ok); font-weight:700; }
+    .actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; }
+    .actions .go { width:auto; margin:0; padding:11px 20px; }
+    .ghost { background:#fff; color:var(--ink); border:1.5px solid var(--line); border-radius:10px; padding:10px 18px; font-weight:700; text-decoration:none; }
     .hp { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
 
     /* Order tracker */
@@ -160,6 +166,8 @@
     let sending = false;
     let errorMsg = '';
     let poll = null;           // timer that refreshes the tracker
+    let payConfig = { online: false, testMode: false };   // from /api/payments/config
+    let payMethod = 'online';  // 'online' (card on Stripe) or 'counter' (pay at the restaurant)
 
     const $ = s => document.querySelector(s);
     const money = n => '$' + Number(n).toFixed(2);
@@ -176,14 +184,16 @@
 
     // ---- Order status wording ----
     const STEPS = ['new', 'preparing', 'ready', 'completed'];
-    const isOpen = status => status !== 'completed' && status !== 'cancelled';
+    const isOpen = status => !['completed', 'cancelled', 'expired'].includes(status);
     function stepNames(type) {
       return {
         new: 'Received',
         preparing: 'Preparing',
         ready: type === 'pickup' ? 'Ready for pickup' : type === 'eatIn' ? 'Coming to your table' : 'On its way',
         completed: type === 'pickup' ? 'Picked up' : type === 'eatIn' ? 'Served' : 'Delivered',
-        cancelled: 'Cancelled'
+        cancelled: 'Cancelled',
+        awaiting_payment: 'Waiting for payment',
+        expired: 'Not paid'
       };
     }
     function headline(o) {
@@ -195,14 +205,16 @@
              : o.orderType === 'eatIn' ? 'Your food is ready and on its way to your table.'
              : 'Your food is ready and heading to you.',
         completed: 'All done. Enjoy your meal!',
-        cancelled: `${where} cancelled this order. Please call them if you have questions.`
+        cancelled: `${where} cancelled this order.` + (o.payment?.status === 'refunded' ? ' Your card payment has been refunded.' : ' Please call them if you have questions.'),
+        awaiting_payment: 'Waiting for your payment. Your order goes to the kitchen as soon as it is paid.',
+        expired: `This order was not paid, so it was not sent to ${where}.`
       }[o.status || 'new'];
     }
 
     // Remember the latest status of an order placed on this device
     function remember(o) {
       const found = myOrders.find(m => m.id === o.id);
-      if (found) found.status = o.status; else myOrders.unshift({ id: o.id, token: o.token, status: o.status });
+      if (found) found.status = o.status; else myOrders.unshift({ id: o.id, token: o.token, status: o.status, cartCleared: o.payment?.method !== 'online' });
       store.set('orders', myOrders);
       updateNavDot();
     }
@@ -344,7 +356,9 @@
             ${type === 'delivery' ? `<label class="field">Delivery address<input name="address" autocomplete="street-address" required value="${esc(customer.address)}" /></label>` : ''}
             <div class="hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off" /></label></div>
             <label class="field">Notes for the kitchen <small>(optional)</small><textarea name="notes" placeholder="${type === 'eatIn' ? 'Table number, allergies...' : 'Allergies, gate code...'}">${esc(customer.notes)}</textarea></label>
-            <button class="go" type="submit" ${sending ? 'disabled' : ''}>${sending ? 'Sending...' : 'Place order | ' + money(cartTotal(lines))}</button>
+            ${paySection(type)}
+            <button class="go" type="submit" ${sending || !canPay(type) ? 'disabled' : ''}>${sending ? 'Sending...'
+              : chosenPay(type) === 'online' ? 'Continue to payment | ' + money(cartTotal(lines)) : 'Place order | ' + money(cartTotal(lines))}</button>
           </form>
           <p style="text-align:center;margin:12px 0 0"><button class="link" data-step="cart">‹ Back to cart</button></p>${error}`;
         return;
@@ -352,6 +366,21 @@
       $('#cart').innerHTML = `<h2>Your order</h2>${typePicker}`
         + (lines.length ? summary : '<p class="empty">Nothing yet. Add an item from the menu.</p>')
         + `<button class="go" data-step="checkout" ${lines.length ? '' : 'disabled'}>Checkout</button>${error}`;
+    }
+
+    // ---- How the customer pays ----
+    // Delivery is always paid by card. Pickup and eat-in can also pay at the restaurant.
+    const payChoices = type => [...(payConfig.online ? ['online'] : []), ...(type === 'delivery' ? [] : ['counter'])];
+    const canPay = type => payChoices(type).length > 0;
+    const chosenPay = type => payChoices(type).includes(payMethod) ? payMethod : payChoices(type)[0];
+    function paySection(type) {
+      const choices = payChoices(type);
+      if (!choices.length) return '<p class="error">Delivery needs a card payment, which is not available right now. Choose pickup instead.</p>';
+      const names = { online: 'Pay now by card', counter: type === 'eatIn' ? 'Pay at the table' : 'Pay at pickup' };
+      return `<div class="field">Payment</div>
+        <div class="types">${choices.map(c => `<label><input type="radio" name="pay" value="${c}" ${chosenPay(type) === c ? 'checked' : ''} />${names[c]}</label>`).join('')}</div>
+        ${chosenPay(type) === 'online' ? '<p class="pay-note">You will pay on Stripe\'s secure page. Rushly never sees your card number.</p>' : ''}
+        ${chosenPay(type) === 'online' && payConfig.testMode ? '<p class="test-note"><b>Test mode:</b> no real money moves. Use card 4242 4242 4242 4242, any future date and any CVC.</p>' : ''}`;
     }
 
     // Keep what was typed in the form when the cart re-draws
@@ -383,13 +412,20 @@
             orderType: type,
             restaurantId: r.id,
             customer,
+            paymentMethod: chosenPay(type),
             website: $('#checkout')?.elements.website?.value || ''   // hidden bot trap, empty for people
           })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || 'Could not place the order.');
-        carts[r.id] = {}; saveCarts();
         remember(data.order);
+        if (data.checkoutUrl) {
+          // Card payment: off to Stripe. The cart stays until the payment goes through.
+          sending = false;
+          location.href = data.checkoutUrl;
+          return;
+        }
+        carts[r.id] = {}; saveCarts();
         sending = false;
         location.hash = '#/order/' + data.order.id;
         return;
@@ -414,6 +450,7 @@
         if (location.hash !== here) return;
         if (!o) { stopPoll(); $('#app').innerHTML = '<div class="track"><div class="panel"><h1>Order not found</h1><p class="meta">We could not find order #' + esc(id) + ' on this device.</p><a class="go" href="#/">Back to restaurants</a></div></div>'; return; }
         remember({ ...o, token });
+        clearPaidCart(o);
         const status = o.status || 'new';
         const names = stepNames(o.orderType);
         const at = STEPS.indexOf(status);
@@ -423,13 +460,16 @@
             <p class="meta">Order #${o.id} | ${esc(TYPE_NAMES[o.orderType] || o.orderType)} | ${new Date(o.createdAt).toLocaleTimeString([], { hour:'numeric', minute:'2-digit' })}</p>
             <h1>${esc(o.restaurantName)}</h1>
             <p class="headline">${headline(o)}</p>
-            ${status === 'cancelled' ? '' : `<ol class="steps">${STEPS.map((s, i) => `<li class="${i < at || status === 'completed' ? 'done' : i === at ? 'now' : ''}" ${i === at ? 'aria-current="step"' : ''}>${esc(names[s])}</li>`).join('')}</ol>`}
+            ${status === 'awaiting_payment' ? `<div class="actions"><button class="go" data-pay="${o.id}">Finish paying</button><a class="ghost" href="#/r/${o.restaurantId}">Back to menu</a></div>` : ''}
+            ${status === 'expired' ? `<div class="actions"><a class="go" href="#/r/${o.restaurantId}">Back to ${esc(o.restaurantName)}</a></div>` : ''}
+            ${['cancelled', 'awaiting_payment', 'expired'].includes(status) ? '' : `<ol class="steps">${STEPS.map((s, i) => `<li class="${i < at || status === 'completed' ? 'done' : i === at ? 'now' : ''}" ${i === at ? 'aria-current="step"' : ''}>${esc(names[s])}</li>`).join('')}</ol>`}
             <p class="live" id="live">${isOpen(status) ? 'This page updates by itself.' : ''}</p>
           </div>
           <div class="panel">
             <h2 style="margin:0 0 8px;font-size:19px">Your order</h2>
             ${(o.items || []).map(i => `<div class="row"><span>${qtyOf(i)} × ${esc(i.name)}</span><span>${money(i.price * qtyOf(i))}</span></div>`).join('')}
             <div class="total"><span>Total</span><span>${money(o.total)}</span></div>
+            ${payLine(o)}
             ${c.name ? `<p class="meta" style="margin-top:14px">For ${esc(c.name)} | ${esc(c.phone)}${c.address ? '<br>' + esc(c.address) : ''}${c.notes ? '<br>Note: ' + esc(c.notes) : ''}</p>` : ''}
           </div>
           <a class="back" href="#/orders">‹ All my orders</a>
@@ -440,6 +480,37 @@
       if (!finished && location.hash === here && !poll) poll = setInterval(draw, 5000);
     }
     function stopPoll() { clearInterval(poll); poll = null; }
+
+    function payLine(o) {
+      const p = o.payment;
+      if (!p) return '';
+      const text = p.status === 'paid' ? '<span class="paid">✓ Paid by card</span>'
+        : p.status === 'refunded' ? 'Refunded to your card'
+        : p.method === 'counter' ? (o.orderType === 'eatIn' ? 'Pay at the table' : 'Pay when you pick up')
+        : 'Not paid yet';
+      return `<p class="meta" style="margin-top:10px">${text}</p>`;
+    }
+
+    // A card order's cart is emptied once its payment has gone through (only once, so a new cart isn't wiped)
+    function clearPaidCart(o) {
+      const m = myOrders.find(x => x.id === o.id);
+      if (!m || m.cartCleared || o.payment?.method !== 'online' || !['paid', 'refunded'].includes(o.payment.status)) return;
+      carts[o.restaurantId] = {}; saveCarts();
+      m.cartCleared = true; store.set('orders', myOrders);
+    }
+
+    // "Finish paying": ask the server for the Stripe page again
+    async function resumePayment(id, button) {
+      button.disabled = true; button.textContent = 'Opening...';
+      try {
+        const res = await fetch('/api/orders/' + id + '/pay', { method: 'POST', headers: { 'X-Order-Token': tokenFor(id) || '' } });
+        const data = await res.json();
+        if (data.checkoutUrl) { location.href = data.checkoutUrl; return; }
+        route();   // the payment page closed or the order changed: redraw
+      } catch {
+        button.disabled = false; button.textContent = 'Finish paying';
+      }
+    }
 
     // ---- My orders screen ----
     async function showMyOrders() {
@@ -453,7 +524,8 @@
       try { found = (await Promise.all(myOrders.map(async m => { const o = await fetchOrder(m.id, m.token); return o && { ...o, token: m.token }; }))).filter(Boolean); }
       catch { $('#list').innerHTML = '<p class="error">Could not reach the server. Try again in a moment.</p>'; return; }
       if (location.hash !== '#/orders') return;
-      myOrders = found.map(o => ({ id: o.id, token: o.token, status: o.status }));
+      myOrders = found.map(o => ({ id: o.id, token: o.token, status: o.status, cartCleared: myOrders.find(m => m.id === o.id)?.cartCleared }));
+      found.forEach(clearPaidCart);
       store.set('orders', myOrders);
       updateNavDot();
       found.sort((a, b) => !isOpen(a.status) - !isOpen(b.status) || b.id - a.id);
@@ -480,6 +552,8 @@
       showHome();
     }
     window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
+    // Coming back from Stripe with the browser's Back button can restore this page as it was: redraw it fresh
+    window.addEventListener('pageshow', e => { if (e.persisted) { sending = false; route(); } });
 
     // ---- Clicks, typing and form ----
     document.addEventListener('click', e => {
@@ -487,6 +561,7 @@
       const d = b.dataset;
       if (d.cuisine) { category = d.cuisine; return showHome(); }
       if (d.jump) return document.getElementById(d.jump)?.scrollIntoView({ behavior: 'smooth' });
+      if (d.pay) return resumePayment(parseInt(d.pay), b);
       if (!current) return;
       const id = current.id;
       if (d.step) { readForm(); step = d.step; errorMsg = ''; return showCart(); }
@@ -504,6 +579,7 @@
     });
     document.addEventListener('change', e => {
       if (e.target.name === 'type' && current) { readForm(); orderTypes[current.id] = e.target.value; saveCarts(); showCart(); }
+      if (e.target.name === 'pay' && current) { readForm(); payMethod = e.target.value; showCart(); }
     });
     document.addEventListener('submit', e => {
       if (e.target.id === 'checkout') { e.preventDefault(); placeOrder(); }
@@ -513,8 +589,9 @@
     async function start() {
       updateNavDot();
       try {
-        const res = await fetch('/api/restaurants');
+        const [res, pay] = await Promise.all([fetch('/api/restaurants'), fetch('/api/payments/config').catch(() => null)]);
         restaurants = await res.json();
+        if (pay?.ok) payConfig = await pay.json();
         route();
       } catch (err) {
         $('#app').innerHTML = '<p class="error">Could not load restaurants. Make sure the server is running (node server.js).</p>';
