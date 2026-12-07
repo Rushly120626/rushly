@@ -22,6 +22,19 @@
     .nav { display:flex; align-items:center; gap:18px; font-size:15px; }
     .nav a { color:var(--ink); font-weight:700; text-decoration:none; position:relative; white-space:nowrap; }
     .nav .dot { position:absolute; top:-3px; right:-9px; width:8px; height:8px; border-radius:50%; background:var(--primary); }
+    .nav .me { display:flex; align-items:center; gap:8px; }
+    .nav .signin { background:var(--ink); color:#fff; border-radius:999px; padding:7px 16px; }
+    .avatar { width:30px; height:30px; border-radius:50%; object-fit:cover; background:var(--primary); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-weight:800; font-size:14px; flex:none; }
+    .avatar.big { width:64px; height:64px; font-size:26px; }
+    @media (max-width:520px){ .nav .me-name { display:none; } }
+    .auth { max-width:440px; margin:30px auto; text-align:center; }
+    .auth h1 { margin:0 0 8px; }
+    .auth ul { text-align:left; color:var(--muted); line-height:1.7; padding-left:22px; margin:16px 0 22px; }
+    .gbtn { display:flex; justify-content:center; min-height:44px; }
+    .profile { display:flex; gap:16px; align-items:center; margin-bottom:6px; }
+    .profile h1 { margin:0; font-size:26px; }
+    .danger { background:none; border:0; color:#b3261e; font-weight:600; text-decoration:underline; padding:0; }
+    .saved { color:var(--ok); font-size:14px; margin:10px 0 0; }
     .where { color:var(--muted); }
     @media (max-width:520px){ .where { display:none; } }
     main { max-width:1080px; margin:0 auto; padding:24px 20px 60px; }
@@ -139,7 +152,7 @@
 <body>
   <header>
     <a class="logo" href="#/" aria-label="Rushly home"><img src="/logo.svg" alt="" /> Rushly</a>
-    <nav class="nav"><span class="where">📍 Bloomsburg, PA</span><a href="#/orders" id="my-orders">My orders</a></nav>
+    <nav class="nav"><span class="where">📍 Bloomsburg, PA</span><a href="#/orders" id="my-orders">My orders</a><span id="me"></span></nav>
   </header>
   <main id="app">Loading restaurants...</main>
 
@@ -167,6 +180,9 @@
     let errorMsg = '';
     let poll = null;           // timer that refreshes the tracker
     let payConfig = { online: false, testMode: false };   // from /api/payments/config
+    let user = null;           // signed-in account (null for guests), from /api/auth/me
+    let authConfig = { google: null };   // Google client ID, from /api/auth/config
+    let afterSignIn = '#/';    // where to go once signed in
     let payMethod = 'online';  // 'online' (card on Stripe) or 'counter' (pay at the restaurant)
 
     const $ = s => document.querySelector(s);
@@ -401,6 +417,10 @@
         : type === 'delivery' && !customer.address.trim() ? 'Please enter a delivery address.' : '';
       if (errorMsg) return showCart();
       store.set('customer', customer);
+      if (user && (!user.phone || (type === 'delivery' && !user.address))) {
+        api('/api/account', { method: 'PATCH', body: JSON.stringify({ phone: user.phone || customer.phone, address: user.address || (type === 'delivery' ? customer.address : '') }) })
+          .then(d => { user = d.user; }).catch(() => {});
+      }
       sending = true; showCart();
       try {
         const res = await fetch('/api/orders', {
@@ -515,9 +535,12 @@
     // ---- My orders screen ----
     async function showMyOrders() {
       current = null;
-      $('#app').innerHTML = '<h1>My orders</h1><div class="orders" id="list"><p class="empty">Loading...</p></div>';
+      $('#app').innerHTML = '<h1>My orders</h1>' + (user ? '' : '<p class="meta"><a href="#/signin">Sign in</a> to keep your orders on every device.</p>')
+        + '<div class="orders" id="list"><p class="empty">Loading...</p></div>';
+      if (user) await syncAccountOrders();
+      if (location.hash !== '#/orders') return;
       if (!myOrders.length) {
-        $('#list').innerHTML = '<p class="empty">No orders on this device yet.</p><a class="go" href="#/" style="max-width:260px">Find something to eat</a>';
+        $('#list').innerHTML = `<p class="empty">No orders ${user ? 'yet' : 'on this device yet'}.</p><a class="go" href="#/" style="max-width:260px">Find something to eat</a>`;
         return;
       }
       let found;
@@ -536,6 +559,157 @@
         </a>`).join('') : '<p class="empty">No orders on this device yet.</p>';
     }
 
+    // ---- Accounts: Sign in with Google (routes/accounts.js) ----
+    const api = async (path, opts = {}) => {
+      const res = await fetch(path, { ...opts, headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) } });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || 'Something went wrong. Please try again.');
+      return data;
+    };
+    const firstName = u => esc(String(u.name || '').split(' ')[0]);
+    const avatar = (u, big) => u.picture
+      ? `<img class="avatar${big ? ' big' : ''}" src="${esc(u.picture)}" alt="" referrerpolicy="no-referrer" />`
+      : `<span class="avatar${big ? ' big' : ''}" aria-hidden="true">${esc((u.name || '?')[0].toUpperCase())}</span>`;
+
+    function updateHeader() {
+      $('#me').innerHTML = user
+        ? `<a class="me" href="#/account" aria-label="Your account">${avatar(user)}<span class="me-name">${firstName(user)}</span></a>`
+        : `<a class="signin" href="#/signin">Sign in</a>`;
+    }
+
+    // Fill checkout from the account where this device has nothing saved
+    function fillFromAccount() {
+      if (!user) return;
+      if (!customer.name) customer.name = user.name || '';
+      if (!customer.phone) customer.phone = user.phone || '';
+      if (!customer.address) customer.address = user.address || '';
+      store.set('customer', customer);
+    }
+
+    // Bring this account's orders onto this device (with their tracking codes)
+    async function syncAccountOrders() {
+      try {
+        const { orders } = await api('/api/account/orders');
+        for (const o of orders) {
+          const m = myOrders.find(x => x.id === o.id);
+          if (m) { m.token = o.token; m.status = o.status; }
+          else myOrders.push({ id: o.id, token: o.token, status: o.status, cartCleared: true });
+        }
+        myOrders.sort((a, b) => b.id - a.id);
+        store.set('orders', myOrders);
+        updateNavDot();
+      } catch { /* offline: keep what this device has */ }
+    }
+
+    // Google calls this with a signed token once the customer picks their account
+    async function onGoogleCredential(response) {
+      const msg = $('#auth-msg');
+      if (msg) msg.textContent = 'Signing you in...';
+      try {
+        ({ user } = await api('/api/auth/google', { method: 'POST', body: JSON.stringify({ credential: response.credential }) }));
+        // orders placed on this device before signing in join the account
+        if (myOrders.length) await api('/api/account/claim', { method: 'POST', body: JSON.stringify({ orders: myOrders.map(m => ({ id: m.id, token: m.token })) }) }).catch(() => {});
+        await syncAccountOrders();
+        fillFromAccount();
+        updateHeader();
+        location.hash = afterSignIn === '#/signin' ? '#/' : afterSignIn;
+      } catch (err) {
+        if (msg) msg.textContent = err.message;
+      }
+    }
+
+    function loadGoogleScript() {
+      return new Promise((resolve, reject) => {
+        if (window.google?.accounts?.id) return resolve();
+        const s = document.createElement('script');
+        s.src = 'https://accounts.google.com/gsi/client';
+        s.async = true; s.onload = resolve; s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+
+    async function showSignIn() {
+      current = null;
+      if (user) { location.hash = '#/account'; return; }
+      $('#app').innerHTML = `<div class="auth panel">
+          <h1>Sign in to Rushly</h1>
+          <p class="meta">No new password to remember. Use your Google account.</p>
+          <ul><li>Checkout fills itself in</li><li>See your orders on any phone or computer</li><li>Orders you already placed on this device are added to your account</li></ul>
+          <div class="gbtn" id="gbtn">${authConfig.google ? '<p class="empty">Loading Google sign-in...</p>' : '<p class="error">Sign-in is not set up yet. You can still order as a guest.</p>'}</div>
+          <p class="error" id="auth-msg" role="alert"></p>
+          <p class="meta" style="margin-top:16px">No account needed to order. <a href="#/">Keep browsing as a guest</a></p>
+        </div>`;
+      if (!authConfig.google) return;
+      try {
+        await loadGoogleScript();
+        if (location.hash !== '#/signin') return;
+        google.accounts.id.initialize({ client_id: authConfig.google, callback: onGoogleCredential, ux_mode: 'popup' });
+        $('#gbtn').innerHTML = '';
+        google.accounts.id.renderButton($('#gbtn'), { theme: 'outline', size: 'large', text: 'continue_with', shape: 'pill', width: 280 });
+      } catch {
+        $('#gbtn').innerHTML = '<p class="error">Could not load Google sign-in. Check your connection and try again.</p>';
+      }
+    }
+
+    function showAccount(note) {
+      current = null;
+      if (!user) { afterSignIn = '#/account'; location.hash = '#/signin'; return; }
+      $('#app').innerHTML = `<div class="track">
+          <div class="panel">
+            <div class="profile">${avatar(user, true)}<div><h1>${esc(user.name)}</h1><p class="meta">${esc(user.email)} | Signed in with Google</p></div></div>
+          </div>
+          <form class="panel" id="account-form" novalidate>
+            <h2 style="margin:0 0 4px;font-size:19px">Saved details</h2>
+            <p class="meta">Used to fill in checkout.</p>
+            <label class="field">Name<input name="name" autocomplete="name" value="${esc(user.name)}" /></label>
+            <label class="field">Phone<input name="phone" type="tel" autocomplete="tel" value="${esc(user.phone)}" /></label>
+            <label class="field">Delivery address<input name="address" autocomplete="street-address" value="${esc(user.address)}" /></label>
+            <button class="go" type="submit">Save details</button>
+            <p class="${note && note.ok ? 'saved' : 'error'}" role="status">${note ? esc(note.text) : ''}</p>
+          </form>
+          <div class="panel">
+            <a class="go" href="#/orders" style="margin:0">My orders</a>
+            <div class="actions" style="justify-content:space-between;align-items:center">
+              <button class="ghost" data-signout>Sign out</button>
+              <button class="danger" data-delete-account>Delete my account</button>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    async function saveAccount(form) {
+      const body = { name: form.elements.name.value, phone: form.elements.phone.value, address: form.elements.address.value };
+      try {
+        ({ user } = await api('/api/account', { method: 'PATCH', body: JSON.stringify(body) }));
+        Object.assign(customer, { name: user.name, phone: user.phone, address: user.address });
+        store.set('customer', customer);
+        updateHeader();
+        showAccount({ ok: true, text: 'Saved.' });
+      } catch (err) {
+        showAccount({ ok: false, text: err.message });
+      }
+    }
+
+    // Signing out (or deleting the account) also clears this device's saved details and order list,
+    // so the next person on a shared device doesn't see them.
+    function forgetDevice() {
+      user = null;
+      myOrders = []; store.set('orders', myOrders);
+      customer = { name: '', phone: '', address: '', notes: '' }; store.set('customer', customer);
+      updateHeader(); updateNavDot();
+      location.hash = '#/';
+    }
+    async function signOut() {
+      await api('/api/auth/logout', { method: 'POST' }).catch(() => {});
+      window.google?.accounts?.id?.disableAutoSelect();
+      forgetDevice();
+    }
+    async function deleteAccount() {
+      if (!confirm('Delete your Rushly account? Your saved details are removed. Orders already placed still go to the restaurants.')) return;
+      try { await api('/api/account', { method: 'DELETE' }); forgetDevice(); }
+      catch (err) { alert(err.message); }
+    }
+
     // ---- Screens are picked by the URL: #/  #/r/1  #/order/5  #/order/5/<code>  #/orders ----
     function route() {
       stopPoll();
@@ -549,9 +723,14 @@
       }
       if ((m = h.match(/^#\/order\/(\d+)(?:\/([\w-]+))?/))) return showTracker(parseInt(m[1]), m[2]);
       if (h === '#/orders') return showMyOrders();
+      if (h === '#/signin') return showSignIn();
+      if (h === '#/account') return showAccount();
       showHome();
     }
-    window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
+    window.addEventListener('hashchange', e => {
+      if (location.hash === '#/signin') { const from = new URL(e.oldURL).hash; afterSignIn = from && from !== '#/signin' ? from : '#/'; }
+      route(); window.scrollTo(0, 0);
+    });
     // Coming back from Stripe with the browser's Back button can restore this page as it was: redraw it fresh
     window.addEventListener('pageshow', e => { if (e.persisted) { sending = false; route(); } });
 
@@ -562,6 +741,8 @@
       if (d.cuisine) { category = d.cuisine; return showHome(); }
       if (d.jump) return document.getElementById(d.jump)?.scrollIntoView({ behavior: 'smooth' });
       if (d.pay) return resumePayment(parseInt(d.pay), b);
+      if ('signout' in d) return signOut();
+      if ('deleteAccount' in d) return deleteAccount();
       if (!current) return;
       const id = current.id;
       if (d.step) { readForm(); step = d.step; errorMsg = ''; return showCart(); }
@@ -583,15 +764,22 @@
     });
     document.addEventListener('submit', e => {
       if (e.target.id === 'checkout') { e.preventDefault(); placeOrder(); }
+      if (e.target.id === 'account-form') { e.preventDefault(); saveAccount(e.target); }
     });
 
     // ---- Start: load restaurants from the server ----
     async function start() {
       updateNavDot();
+      updateHeader();
       try {
-        const [res, pay] = await Promise.all([fetch('/api/restaurants'), fetch('/api/payments/config').catch(() => null)]);
+        const [res, pay, auth, me] = await Promise.all([fetch('/api/restaurants'), fetch('/api/payments/config').catch(() => null),
+          fetch('/api/auth/config').catch(() => null), fetch('/api/auth/me').catch(() => null)]);
         restaurants = await res.json();
         if (pay?.ok) payConfig = await pay.json();
+        if (auth?.ok) authConfig = await auth.json();
+        if (me?.ok) ({ user } = await me.json());
+        updateHeader();
+        if (user) { fillFromAccount(); syncAccountOrders(); }
         route();
       } catch (err) {
         $('#app').innerHTML = '<p class="error">Could not load restaurants. Make sure the server is running (node server.js).</p>';

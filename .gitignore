@@ -1,2 +1,5 @@
 .env
 node_modules
+
+# customer accounts
+users.json
