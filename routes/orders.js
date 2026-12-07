@@ -7,9 +7,11 @@ const { requireKitchen, sameText } = require('./kitchenAuth');
 const { readOrders, saveOrders } = require('./orderStore');
 const payments = require('./payments');
 const accounts = require('./accounts');
+const { openStatus } = require('./hours');
+const { priceItem } = require('./menuOptions');
 
 const router = express.Router();
-const restaurants = require('../data/restaurants.json');
+const restaurants = require('./restaurantList');   // data/restaurants.json + data/local-restaurants.json
 
 // Order status:
 //   awaiting_payment  card order whose customer is still on Stripe's page (the kitchen doesn't see it yet)
@@ -131,6 +133,13 @@ router.post('/', async (req, res) => {
   const type = orderType || restaurant.orderTypes[0];
   if (!restaurant.orderTypes.includes(type)) return fail(400, `${restaurant.name} does not offer that order type.`);
 
+  // Only while the restaurant is open (bad hours in the data never block orders)
+  let hours = { open: true, opens: '' };
+  try { hours = openStatus(restaurant); } catch { /* reported when the server starts */ }
+  if (!hours.open) {
+    return fail(409, `${restaurant.name} is closed right now${hours.opens ? ` and opens ${hours.opens}` : ''}. Your cart is saved.`);
+  }
+
   // How it's paid: delivery is always paid by card online; pickup and eat-in may pay at the restaurant
   const method = paymentMethod === 'counter' ? 'counter' : 'online';
   if (method === 'counter' && type === 'delivery') return fail(400, 'Delivery orders must be paid by card.');
@@ -142,17 +151,25 @@ router.post('/', async (req, res) => {
 
   // Items must be on this restaurant's menu, in sensible amounts
   if (!Array.isArray(items) || items.length === 0) return fail(400, 'Cart is empty');
-  const wanted = new Map();   // menu item id -> quantity
+  // Same item with the same choices = one line. Names and prices come from the menu, never from the browser.
+  const byLine = new Map();   // "id:choices" -> line
   for (const i of items) {
     const quantity = Number(i?.quantity ?? 1);
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_PER_ITEM) {
       return fail(400, `You can order between 1 and ${MAX_PER_ITEM} of each item.`);
     }
-    if (!restaurant.menu.some(m => m.id === Number(i?.id))) return fail(400, 'An item in your cart is no longer on the menu. Please refresh.');
-    wanted.set(Number(i.id), (wanted.get(Number(i.id)) || 0) + quantity);
+    const item = restaurant.menu.find(m => m.id === Number(i?.id));
+    if (!item) return fail(400, 'An item in your cart is no longer on the menu. Please refresh.');
+    const picks = Array.isArray(i.options) ? i.options.slice(0, 20).map(p => (p === null || p === undefined ? null
+      : Array.isArray(p) ? p.slice(0, 20).map(Number) : Number(p))) : [];
+    const priced = priceItem(restaurant, item, picks);
+    if (priced.error) return fail(400, priced.error);
+    const key = item.id + ':' + picks.map(p => (Array.isArray(p) ? p.join('+') : p)).join('.');
+    const line = byLine.get(key) || { id: item.id, name: item.name, ...(priced.labels.length ? { options: priced.labels } : {}), price: priced.price, quantity: 0 };
+    line.quantity += quantity;
+    byLine.set(key, line);
   }
-  const lines = restaurant.menu.filter(m => wanted.has(m.id))
-    .map(m => ({ id: m.id, name: m.name, price: m.price, quantity: wanted.get(m.id) }));
+  const lines = [...byLine.values()];
   if (lines.some(l => l.quantity > MAX_PER_ITEM)) return fail(400, `You can order between 1 and ${MAX_PER_ITEM} of each item.`);
   if (lines.reduce((n, l) => n + l.quantity, 0) > MAX_ITEMS) {
     return fail(400, `Orders are limited to ${MAX_ITEMS} items. For bigger orders, please call ${restaurant.name}.`);

@@ -52,7 +52,7 @@
     .section-title { font-size:22px; margin:8px 0 14px; }
     .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:26px 22px; }
     .card { display:block; color:inherit; text-decoration:none; }
-    .photo { position:relative; height:180px; border-radius:var(--radius); overflow:hidden; background:linear-gradient(180deg,#fff4e8,#ffe0c8); display:flex; align-items:center; justify-content:center; font-size:56px; }
+    .photo { position:relative; height:180px; border-radius:var(--radius); overflow:hidden; background:linear-gradient(180deg,#fff4e8,#ffe0c8); }
     .photo img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transition:transform 0.3s; }
     .card:hover .photo img { transform:scale(1.04); }
     .photo .badge { position:absolute; top:12px; left:12px; }
@@ -62,6 +62,20 @@
     .rating { background:#f0f0f3; border-radius:999px; padding:2px 10px; font-size:13px; font-weight:700; white-space:nowrap; }
     .meta { color:var(--muted); font-size:14px; margin:3px 0 0; }
     .badge { font-size:13px; font-weight:700; background:#ffb300; color:#1a1a1f; border-radius:999px; padding:3px 12px; }
+    /* Opening hours */
+    .now { font-weight:700; }
+    .now.open { color:var(--ok); }
+    .now.soon { color:#c25e00; }
+    .now.shut { color:var(--muted); }
+    .card.closed .photo img { filter:grayscale(0.4) brightness(1.08); opacity:0.6; }
+    .card.closed .photo { background:#f4f4f6; }
+    .photo .shut-tag { position:absolute; bottom:12px; right:12px; background:#fff; color:var(--muted); box-shadow:0 2px 8px rgba(0,0,0,0.12); border-radius:999px; padding:4px 12px; font-size:13px; font-weight:700; }
+    .closed-note { background:#f0f0f3; border-radius:12px; padding:12px 16px; margin:16px 0 0; }
+    .hours { margin:12px 0 0; color:var(--muted); font-size:15px; }
+    .hours summary { cursor:pointer; color:var(--primary); font-weight:700; width:max-content; }
+    .hours table { border-collapse:collapse; margin-top:8px; }
+    .hours td { padding:3px 18px 3px 0; vertical-align:top; }
+    .hours tr.today { color:var(--ink); font-weight:700; }
 
     /* Restaurant: menu and cart */
     .back { display:inline-block; color:var(--primary); font-weight:700; text-decoration:none; margin-bottom:12px; }
@@ -74,21 +88,51 @@
     h1 { font-size:clamp(1.8rem,5vw,2.6rem); margin:16px 0 4px; }
     .facts { display:flex; flex-wrap:wrap; gap:8px 18px; margin:16px 0 0; padding:0; list-style:none; color:var(--muted); font-size:15px; }
     .facts b { color:var(--ink); }
+    .facts li:empty { display:none; }
     @media (max-width:600px){ .cover { height:210px; } .cover-text { left:18px; bottom:16px; } }
-    .grid { display:grid; grid-template-columns:1fr 360px; gap:28px; align-items:start; margin-top:18px; }
+    .grid { display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:28px; align-items:start; margin-top:18px; }
+    h2.cat { scroll-margin-top:120px; }
     .menu-nav { position:sticky; top:63px; z-index:5; background:var(--bg); padding:8px 0; margin:0; }
     .menu-nav .chip { font-size:14px; padding:6px 14px; }
+    .menu-nav { scrollbar-width:none; scroll-behavior:smooth; }
+    .menu-nav::-webkit-scrollbar { display:none; }
+    .menu-nav.more-right { -webkit-mask-image:linear-gradient(to right,#000 88%,transparent); mask-image:linear-gradient(to right,#000 88%,transparent); }
+    .menu-nav.more-left { -webkit-mask-image:linear-gradient(to left,#000 88%,transparent); mask-image:linear-gradient(to left,#000 88%,transparent); }
+    .menu-nav.more-left.more-right { -webkit-mask-image:linear-gradient(to right,transparent,#000 12%,#000 88%,transparent); mask-image:linear-gradient(to right,transparent,#000 12%,#000 88%,transparent); }
+    .item.no-photo { min-height:0; }
     .cat { font-size:20px; margin:22px 0 4px; scroll-margin-top:120px; }
-    .items { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px; }
+    .items { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr)); gap:14px; }
     .item { display:flex; justify-content:space-between; gap:14px; background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px; min-height:136px; }
     .item-text { display:flex; flex-direction:column; min-width:0; }
     .item-text b { font-size:16px; }
     .item p { color:var(--muted); font-size:14px; margin:5px 0 8px; line-height:1.4; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
     .price { font-weight:700; margin-top:auto; }
+    .in-cart { color:var(--primary); font-size:13px; font-weight:700; margin-left:8px; }
+    .line-opts { display:block; color:var(--muted); font-size:13px; }
+    /* Choices window (sizes, sauces...) */
+    .chooser-bg { position:fixed; inset:0; z-index:50; background:rgba(20,20,25,0.45); display:flex; align-items:center; justify-content:center; padding:16px; }
+    .chooser { position:relative; background:#fff; border-radius:20px; width:min(480px,100%); max-height:calc(100vh - 32px); overflow:auto; padding:22px 22px 0; box-shadow:0 20px 60px rgba(0,0,0,0.3); }
+    .chooser h2 { margin:0 36px 4px 0; font-size:22px; }
+    .chooser .x { position:absolute; top:14px; right:14px; width:34px; height:34px; border-radius:50%; border:0; background:#f0f0f3; font-size:20px; line-height:1; cursor:pointer; }
+    .chooser fieldset { border:0; padding:0; margin:18px 0 0; }
+    .chooser legend { font-weight:800; font-size:16px; padding:0; margin-bottom:6px; display:flex; gap:8px; align-items:center; }
+    .chooser legend small { font-weight:700; font-size:12px; color:var(--muted); background:#f0f0f3; border-radius:999px; padding:2px 8px; }
+    .chooser legend small.need { color:#b3261e; background:#fdecea; }
+    .chooser .opt { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:11px 2px; border-bottom:1px solid var(--line); cursor:pointer; }
+    .chooser .opt span { display:flex; align-items:center; gap:10px; }
+    .chooser .opt input { width:18px; height:18px; accent-color:var(--primary); margin:0; }
+    .chooser .opt em { font-style:normal; color:var(--muted); font-size:14px; white-space:nowrap; }
+    .chooser-foot { position:sticky; bottom:0; background:#fff; display:flex; gap:12px; align-items:center; padding:14px 0 18px; margin-top:10px; }
+    .chooser-foot .qty { font-size:17px; font-weight:700; }
+    .chooser-foot .go { margin:0; flex:1; }
+    @media (max-width:600px){ .chooser-bg { align-items:flex-end; padding:0; } .chooser { border-radius:20px 20px 0 0; max-height:88vh; } }
     .pop { color:var(--primary); font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:0.04em; }
     .thumb { position:relative; flex:none; width:108px; height:108px; border-radius:12px; overflow:hidden; background:#f0f0f3; }
     .thumb img { width:100%; height:100%; object-fit:cover; display:block; }
     .thumb .add, .thumb .qty { position:absolute; right:6px; bottom:6px; }
+    .thumb.none { width:auto; height:auto; background:none; align-self:center; overflow:visible; }
+    .thumb.none .add, .thumb.none .qty { position:static; }
+    .menu-note { font-size:14px; color:var(--muted); background:#fff8e1; border:1px solid #ffe08a; border-radius:12px; padding:10px 14px; margin:14px 0 0; }
     .add { width:34px; height:34px; border-radius:50%; border:0; background:#fff; color:var(--ink); font-size:22px; font-weight:700; line-height:1; box-shadow:0 2px 8px rgba(0,0,0,0.25); }
     .add:hover { background:var(--primary); color:#fff; }
     .qty { white-space:nowrap; }
@@ -110,7 +154,14 @@
     .link { background:none; border:0; color:var(--primary); font-weight:700; padding:0; }
     .empty { color:var(--muted); }
     .error { color:#b3261e; font-size:14px; margin:10px 0 0; }
-    @media (max-width:760px){ .grid { grid-template-columns:1fr; } .cart { position:static; } }
+    @media (max-width:760px){ .grid { grid-template-columns:minmax(0,1fr); } .cart { position:static; scroll-margin-top:80px; } }
+    /* Phones: the cart is below the menu, so a bar at the bottom of the screen jumps to it */
+    .cart-bar { display:none; }
+    @media (max-width:760px){
+      .cart-bar:not([hidden]) { display:flex; justify-content:space-between; align-items:center; gap:12px; position:fixed; left:12px; right:12px; bottom:12px; z-index:20;
+        background:var(--primary); color:#fff; border:0; border-radius:14px; padding:14px 18px; font:inherit; font-weight:700; box-shadow:0 6px 20px rgba(0,0,0,0.22); cursor:pointer; }
+      .has-cart-bar { padding-bottom:84px; }
+    }
 
     /* Checkout form */
     .field { display:block; margin:10px 0; font-size:14px; font-weight:600; }
@@ -152,7 +203,7 @@
 <body>
   <header>
     <a class="logo" href="#/" aria-label="Rushly home"><img src="/logo.svg" alt="" /> Rushly</a>
-    <nav class="nav"><span class="where">📍 Bloomsburg, PA</span><a href="#/orders" id="my-orders">My orders</a><span id="me"></span></nav>
+    <nav class="nav"><span class="where">Bloomsburg, PA</span><a href="#/orders" id="my-orders">My orders</a><span id="me"></span></nav>
   </header>
   <main id="app">Loading restaurants...</main>
 
@@ -192,10 +243,103 @@
     const getRestaurant = id => restaurants.find(r => r.id === id);
     const qtyOf = i => i.quantity ?? i.qty ?? 1;
 
+    // ---- Opening hours (worked out by the server in the restaurant's own time zone) ----
+    const isOpenNow = r => r.status?.open !== false;
+    const nowText = r => r.status?.label
+      ? `<span class="now ${!isOpenNow(r) ? 'shut' : r.status.closingSoon ? 'soon' : 'open'}">${esc(r.status.label)}</span>` : '';
+    function hoursBlock(r) {
+      const week = r.status?.week || [];
+      const closed = isOpenNow(r) ? '' : `<p class="closed-note"><b>${esc(r.name)} is closed right now.</b>
+        ${r.status.opens ? `It opens ${esc(r.status.opens)}.` : ''} You can still look at the menu and fill your cart.</p>`;
+      if (!week.length) return closed;
+      return closed + `<details class="hours"><summary>Opening hours</summary><table>${week.map(d =>
+        `<tr class="${d.today ? 'today' : ''}"><td>${esc(d.day)}</td><td>${esc(d.text)}</td></tr>`).join('')}</table></details>`;
+    }
+    // Open/closed changes during the day: check again every minute and whenever the tab comes back
+    let loadedAt = 0;
+    async function refreshRestaurants() {
+      try {
+        const res = await fetch('/api/restaurants');
+        if (!res.ok) return;
+        const fresh = await res.json();
+        loadedAt = Date.now();
+        const key = list => JSON.stringify(list.map(r => [r.id, r.status?.label || '']));
+        const changed = key(fresh) !== key(restaurants);
+        restaurants = fresh;
+        if (current) current = getRestaurant(current.id) || current;
+        if (!changed) return;
+        if (current && $('#hours-box')) {
+          $('#hours-now').innerHTML = nowText(current);
+          const open = $('#hours-box details')?.open;
+          $('#hours-box').innerHTML = hoursBlock(current);
+          if (open) $('#hours-box details').open = true;
+          readForm(); showCart();
+        } else if (!current && $('#cards')) showCards();
+      } catch { /* try again next minute */ }
+    }
+    setInterval(refreshRestaurants, 60000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - loadedAt > 30000) refreshRestaurants(); });
+
+    // ---- Menu choices (sizes, sauces...). The server works out the same prices in routes/menuOptions.js ----
+    const optionGroups = (r, m) => (m.options || []).map(g => typeof g === 'string' ? r.optionSets?.[g] : g).filter(Boolean);
+    const hasOptions = (r, m) => optionGroups(r, m).length > 0;
+    // Price and labels for an item with choices picked by position, or null if a choice is missing or gone.
+    // A "count" group (like dipping sauces) takes a list of how many of each, with some free.
+    function priceWith(r, m, picks) {
+      const groups = optionGroups(r, m);
+      let price = m.price;
+      const labels = groups.map(() => []);
+      const chosen = [];
+      for (let g = 0; g < groups.length; g++) {
+        if (groups[g].type === 'count') continue;
+        const c = picks[g] === null || picks[g] === undefined ? null : groups[g].choices[picks[g]];
+        if (!c) { if (groups[g].optional && (picks[g] === null || picks[g] === undefined)) continue; return null; }
+        if (c.price !== undefined) price = c.price;
+        chosen.push(c.name);
+        labels[g].push(c.name);
+      }
+      for (let g = 0; g < groups.length; g++) {
+        const group = groups[g];
+        if (group.type !== 'count') { const c = group.choices[picks[g]]; if (c?.add) price += c.add; continue; }
+        const counts = countsOf(group, picks[g]);
+        if (counts.some(n => !Number.isInteger(n) || n < 0 || n > (group.max ?? 10))) return null;
+        price += Math.max(0, counts.reduce((a, b) => a + b, 0) - freeCount(group, chosen)) * (group.each || 0);
+        counts.forEach((n, c) => { if (n > 0) labels[g].push(`${n} ${group.choices[c].name}`); });
+      }
+      return { price: Math.round(price * 100) / 100, labels: labels.flat() };
+    }
+    const countsOf = (group, pick) => group.choices.map((c, i) => (Array.isArray(pick) ? pick[i] ?? 0 : i === 0 && Number.isInteger(pick) ? pick : 0));
+    function freeCount(group, chosen) {
+      let free = group.free || 0;
+      for (const name of chosen) if (group.freeIf?.[name] !== undefined) free = group.freeIf[name];
+      return free;
+    }
+    // Lowest and highest price an item can have (for "From $12.99")
+    function priceRange(r, m) {
+      const sizes = optionGroups(r, m).find(g => g.choices.some(c => c.price !== undefined));
+      const prices = sizes ? sizes.choices.map(c => c.price ?? m.price) : [m.price];
+      return [Math.min(...prices), Math.max(...prices)];
+    }
+    // Cart keys: "12" for an item without choices, "12:2.0" for item 12 with choice 2 in group 1 and choice 0 in group 2 ("-" = skipped)
+    const lineKey = (id, picks) => picks.length ? id + ':' + picks.map(p => (p === null || p === undefined ? '-' : Array.isArray(p) ? p.join('+') : p)).join('.') : String(id);
+    const readKey = key => {
+      const [id, rest] = String(key).split(':');
+      return { id: Number(id), picks: rest === undefined ? [] : rest.split('.').map(p => (p === '-' ? null : p.includes('+') ? p.split('+').map(Number) : Number(p))) };
+    };
+
     function cartLines(r) {
       const cart = carts[r.id] || {};
-      return r.menu.filter(m => cart[m.id]).map(m => ({ ...m, quantity: cart[m.id] }));
+      const lines = [];
+      for (const [key, quantity] of Object.entries(cart)) {
+        const { id, picks } = readKey(key);
+        const m = r.menu.find(x => x.id === id);
+        const priced = m && quantity > 0 && (picks.length || !hasOptions(r, m)) ? priceWith(r, m, picks) : null;
+        if (!priced) continue;   // no longer on the menu, or its choices changed: leave it out
+        lines.push({ key, id, name: m.name, options: priced.labels, picks, price: priced.price, quantity });
+      }
+      return lines;
     }
+    const countInCart = (r, id) => cartLines(r).filter(l => l.id === id).reduce((n, l) => n + l.quantity, 0);
     const cartTotal = lines => lines.reduce((sum, l) => sum + l.price * l.quantity, 0);
 
     // ---- Order status wording ----
@@ -267,13 +411,15 @@
       const list = restaurants.filter(r =>
         (category === 'All' || r.cuisine === category) &&
         (!s || (r.name + ' ' + r.cuisine + ' ' + (r.tagline || '') + ' ' + r.menu.map(m => m.name + ' ' + (m.description || '')).join(' ')).toLowerCase().includes(s)));
+      list.sort((a, b) => isOpenNow(b) - isOpenNow(a));   // open restaurants first (the order is kept otherwise)
       $('#cards').innerHTML = list.length ? list.map(r => {
         const count = cartLines(r).reduce((n, l) => n + l.quantity, 0);
-        return `<a class="card" href="#/r/${r.id}">
-          <div class="photo">${esc(r.image)}${r.cover ? `<img src="${esc(r.cover)}" alt="" loading="lazy" onerror="this.remove()" />` : ''}
+        return `<a class="card ${isOpenNow(r) ? '' : 'closed'}" href="#/r/${r.id}">
+          <div class="photo">${r.cover ? `<img src="${esc(r.cover)}" alt="" loading="lazy" onerror="this.remove()" />` : ''}
             ${count ? `<span class="badge">${count} in cart</span>` : ''}
-            ${r.deliveryTime ? `<span class="eta">${esc(r.deliveryTime)}</span>` : ''}</div>
-          <div class="card-top"><b>${esc(r.name)}</b><span class="rating">★ ${r.rating}</span></div>
+            ${!isOpenNow(r) ? '<span class="shut-tag">Closed</span>' : r.deliveryTime ? `<span class="eta">${esc(r.deliveryTime)}</span>` : ''}</div>
+          <div class="card-top"><b>${esc(r.name)}</b>${r.rating ? `<span class="rating">★ ${r.rating}</span>` : ''}</div>
+          ${nowText(r) ? `<p class="meta">${nowText(r)}</p>` : ''}
           <p class="meta">${[r.cuisine, r.priceLevel, r.orderTypes.map(t => TYPE_NAMES[t] || t).join(', ')].filter(Boolean).map(esc).join(' · ')}</p>
           ${r.tagline ? `<p class="meta">${esc(r.tagline)}</p>` : ''}
         </a>`;
@@ -306,22 +452,64 @@
         <div class="cover">${r.cover ? `<img src="${esc(r.cover)}" alt="" onerror="this.remove()" />` : ''}
           <div class="cover-text"><h1>${esc(r.name)}</h1>${r.tagline ? `<p>${esc(r.tagline)}</p>` : ''}</div></div>
         <ul class="facts">
-          <li><b>★ ${r.rating}</b></li>
+          <li id="hours-now">${nowText(r)}</li>
+          ${r.rating ? `<li><b>★ ${r.rating}</b></li>` : ''}
           <li>${[r.cuisine, r.priceLevel].filter(Boolean).map(esc).join(' · ')}</li>
-          ${r.deliveryTime ? `<li>🕒 ${esc(r.deliveryTime)}</li>` : ''}
-          <li>📍 ${esc(r.address)}</li>
+          ${r.deliveryTime ? `<li>${esc(r.deliveryTime)}</li>` : ''}
+          <li>${esc(r.address)}</li>
+          ${r.phone ? `<li><a href="tel:${esc(r.phone.replace(/[^\d+]/g, ''))}">${esc(r.phone)}</a></li>` : ''}
           <li>${r.orderTypes.map(t => TYPE_NAMES[t] || t).join(' · ')}</li>
         </ul>
+        <div id="hours-box">${hoursBlock(r)}</div>
+        ${r.note ? `<p class="menu-note">${esc(r.note)}</p>` : ''}
         <div class="grid">
           <div>
             ${cats.length > 1 ? `<div class="chips menu-nav">${cats.map((c, i) => `<button class="chip" data-jump="cat-${i}">${esc(c)}</button>`).join('')}</div>` : ''}
             <div id="menu"></div>
           </div>
           <aside class="cart" id="cart" aria-live="polite"></aside>
-        </div>`;
+        </div>
+        <button class="cart-bar" id="cart-bar" data-go-cart hidden></button>`;
       showMenu();
       showCart();
       window.scrollTo(0, 0);
+      setUpMenuNav();
+    }
+
+    // ---- Section bar above the menu ----
+    let navWatch = null, navFades = null;
+    window.addEventListener('resize', () => { if ($('.menu-nav')) navFades?.(); }, { passive: true });
+    function setUpMenuNav() {
+      navWatch?.disconnect();
+      const nav = $('.menu-nav');
+      if (!nav) return;
+      const fades = () => {
+        nav.classList.toggle('more-left', nav.scrollLeft > 4);
+        nav.classList.toggle('more-right', nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 4);
+      };
+      nav.addEventListener('scroll', fades, { passive: true });
+      navFades = fades;
+      fades();
+      // A normal mouse wheel scrolls the bar sideways
+      nav.addEventListener('wheel', e => {
+        if (nav.scrollWidth <= nav.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+        e.preventDefault();
+        nav.scrollLeft += e.deltaY;
+      }, { passive: false });
+      // Highlight the section on screen and keep its button in view
+      if (!('IntersectionObserver' in window)) return;
+      const chips = [...nav.querySelectorAll('[data-jump]')];
+      const mark = id => {
+        const chip = chips.find(c => c.dataset.jump === id);
+        if (!chip || chip.classList.contains('on')) return;
+        chips.forEach(c => c.classList.toggle('on', c === chip));
+        nav.scrollLeft = chip.offsetLeft - (nav.clientWidth - chip.offsetWidth) / 2;
+      };
+      navWatch = new IntersectionObserver(entries => {
+        const seen = entries.filter(en => en.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        if (seen) mark(seen.target.id);
+      }, { rootMargin: '-110px 0px -65% 0px' });
+      document.querySelectorAll('#menu h2.cat').forEach(h => navWatch.observe(h));
     }
 
     // Menu sections: "Popular" first (items marked popular), then each category in menu order
@@ -335,30 +523,124 @@
     function showMenu() {
       const r = current;
       const cart = carts[r.id] || {};
-      const button = m => cart[m.id]
+      const button = m => hasOptions(r, m)
+        ? `<button class="add" data-choose="${m.id}" aria-label="Choose options for ${esc(m.name)}" aria-haspopup="dialog">+</button>`
+        : cart[m.id]
         ? `<span class="qty"><button data-dec="${m.id}" aria-label="Remove one ${esc(m.name)}">−</button>${cart[m.id]}<button data-add="${m.id}" aria-label="Add one ${esc(m.name)}">+</button></span>`
         : `<button class="add" data-add="${m.id}" aria-label="Add ${esc(m.name)}">+</button>`;
       $('#menu').innerHTML = menuSections(r).map((sec, i) => `
         <h2 class="cat" id="cat-${i}">${esc(sec.title)}</h2>
         <div class="items">${sec.items.map(m => `
-          <div class="item">
+          <div class="item ${m.image ? '' : 'no-photo'}">
             <div class="item-text">
               ${m.popular && sec.title !== 'Popular' ? '<span class="pop">Popular</span>' : ''}
               <b>${esc(m.name)}</b>${m.description ? `<p>${esc(m.description)}</p>` : ''}
-              <span class="price">${money(m.price)}</span>
+              <span class="price">${(([lo, hi]) => (hi > lo ? 'From ' : '') + money(lo))(priceRange(r, m))}${hasOptions(r, m) && countInCart(r, m.id) ? `<span class="in-cart">${countInCart(r, m.id)} in cart</span>` : ''}</span>
             </div>
-            <div class="thumb">${m.image ? `<img src="${esc(m.image)}" alt="" loading="lazy" onerror="this.remove()" />` : ''}${button(m)}</div>
+            <div class="thumb ${m.image ? '' : 'none'}">${m.image ? `<img src="${esc(m.image)}" alt="" loading="lazy" onerror="this.remove()" />` : ''}${button(m)}</div>
           </div>`).join('')}</div>`).join('');
+    }
+
+    // ---- Choices window: pick a size, sauce... then add to cart ----
+    let chooser = null;   // { item, picks, quantity, opener }
+    function openChooser(id, opener) {
+      const m = current?.menu.find(x => x.id === id);
+      if (!m) return;
+      const groups = optionGroups(current, m);
+      // Start on the first choice for sizes (the cheapest); other groups wait for the customer to pick
+      chooser = { item: m, picks: groups.map(g => (g.type === 'count' ? g.choices.map(() => 0) : g.choices.some(c => c.price !== undefined) ? 0 : null)), quantity: 1, opener, tried: false };
+      drawChooser();
+      document.querySelector('.chooser input')?.focus();
+    }
+    function drawChooser() {
+      const { item: m, picks, quantity, tried } = chooser;
+      const groups = optionGroups(current, m);
+      const priced = priceWith(current, m, picks);
+      const base = priceWith(current, m, picks.map((p, g) => p ?? (groups[g].optional ? null : 0)));   // price so far
+      const extra = (g, c) => {
+        if (c.price !== undefined) return money(c.price);
+        return c.add ? '+' + money(c.add) : '';
+      };
+      let box = $('#chooser');
+      if (!box) { box = document.createElement('div'); box.id = 'chooser'; box.className = 'chooser-bg'; document.body.appendChild(box); }
+      box.innerHTML = `<div class="chooser" role="dialog" aria-modal="true" aria-labelledby="chooser-title">
+        <button class="x" type="button" data-close-chooser aria-label="Close">×</button>
+        <h2 id="chooser-title">${esc(m.name)}</h2>${m.description ? `<p class="meta">${esc(m.description)}</p>` : ''}
+        <form id="chooser-form">
+          ${groups.map((g, gi) => g.type === 'count' ? countGroup(g, gi) : `<fieldset><legend>${esc(g.name)} <small class="${tried && picks[gi] === null && !g.optional ? 'need' : ''}">${g.optional ? 'Optional' : 'Pick 1'}</small></legend>
+            ${g.choices.map((c, ci) => `<label class="opt"><span><input type="radio" name="g${gi}" value="${ci}" ${picks[gi] === ci ? 'checked' : ''} />${esc(c.name)}</span><em>${extra(g, c)}</em></label>`).join('')}
+            ${g.optional && picks[gi] !== null ? `<button class="link" type="button" data-clear-group="${gi}">No ${esc(g.name.toLowerCase())}</button>` : ''}
+          </fieldset>`).join('')}
+          <div class="chooser-foot">
+            <span class="qty"><button type="button" data-chooser-qty="-1" aria-label="One less" ${quantity <= 1 ? 'disabled' : ''}>−</button>${quantity}<button type="button" data-chooser-qty="1" aria-label="One more">+</button></span>
+            <button class="go" type="submit">Add to cart · ${money((priced || base || { price: m.price }).price * quantity)}</button>
+          </div>
+          ${tried && !priced ? `<p class="error" role="alert" style="margin:-8px 0 16px">Please choose ${groups.filter((g, gi) => picks[gi] === null && !g.optional).map(g => 'a ' + esc(g.name.toLowerCase())).join(' and ')}.</p>` : ''}
+        </form></div>`;
+    }
+    // A "how many of each" group, like dipping sauces: shows how many are free with the choices picked so far
+    function countGroup(g, gi) {
+      const groups = optionGroups(current, chooser.item);
+      const chosen = groups.map((x, i) => (x.type !== 'count' && chooser.picks[i] !== null ? x.choices[chooser.picks[i]]?.name : null)).filter(Boolean);
+      const free = freeCount(g, chosen);
+      const counts = countsOf(g, chooser.picks[gi]);
+      const total = counts.reduce((a, b) => a + b, 0);
+      const note = !g.each ? 'Free' : free ? `${free} free, then ${money(g.each)} each` : `${money(g.each)} each`;
+      const extra = g.each ? Math.max(0, total - free) : 0;
+      return `<fieldset><legend>${esc(g.name)} <small>${note}</small></legend>
+        ${g.choices.map((c, ci) => `<div class="opt"><span>${esc(c.name)}</span><span class="qty">
+          <button type="button" data-count="${gi}:${ci}:-1" aria-label="One less ${esc(c.name)}" ${counts[ci] <= 0 ? 'disabled' : ''}>−</button>${counts[ci]}<button type="button" data-count="${gi}:${ci}:1" aria-label="One more ${esc(c.name)}" ${counts[ci] >= (g.max ?? 10) ? 'disabled' : ''}>+</button></span></div>`).join('')}
+        ${total ? `<p class="meta" style="margin:8px 0 0">${total} picked${extra ? ` · ${extra} extra: +${money(extra * g.each)}` : free ? ' · free' : ''}</p>` : ''}
+      </fieldset>`;
+    }
+    function closeChooser() {
+      $('#chooser')?.remove();
+      const opener = chooser?.opener;
+      chooser = null;
+      opener?.isConnected && opener.focus();
+    }
+    function addFromChooser() {
+      const { item: m, picks, quantity } = chooser;
+      if (!priceWith(current, m, picks)) { chooser.tried = true; drawChooser(); $('#chooser .need')?.closest('fieldset')?.scrollIntoView?.({ block: 'nearest' }); return; }
+      const key = lineKey(m.id, picks);
+      carts[current.id] = carts[current.id] || {};
+      carts[current.id][key] = (carts[current.id][key] || 0) + quantity;
+      saveCarts();
+      readForm();
+      closeChooser();
+      showMenu();
+      showCart();
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && chooser) closeChooser(); });
+
+    // The phone "View cart" bar: shown when something is in the cart and the cart itself is off screen
+    let cartInView = false, cartWatch = null;
+    function updateCartBar(lines) {
+      const bar = $('#cart-bar');
+      if (!bar) return;
+      const count = lines.reduce((n, l) => n + l.quantity, 0);
+      bar.innerHTML = `<span>View cart · ${count} item${count === 1 ? '' : 's'}</span><span>${money(cartTotal(lines))}</span>`;
+      bar.hidden = !count || cartInView;
+      $('#app').classList.toggle('has-cart-bar', count > 0);
+      if (!cartWatch && 'IntersectionObserver' in window) {
+        cartWatch = new IntersectionObserver(([en]) => {
+          cartInView = en.isIntersecting;
+          const b = $('#cart-bar');
+          if (b && current) b.hidden = cartInView || !cartLines(current).length;
+        });
+      }
+      if (cartWatch && cartWatch.target !== $('#cart')) { cartWatch.disconnect(); cartInView = false; cartWatch.target = $('#cart'); cartWatch.observe($('#cart')); }
     }
 
     function showCart() {
       const r = current;
       const lines = cartLines(r);
+      updateCartBar(lines);
       if (!lines.length) step = 'cart';
       const type = orderTypes[r.id];
       const typePicker = `<div class="types">${r.orderTypes.map(t => `<label><input type="radio" name="type" value="${t}" ${type === t ? 'checked' : ''} />${TYPE_NAMES[t] || t}</label>`).join('')}</div>`;
-      const summary = lines.map(l => `<div class="row"><span>${esc(l.name)}</span><span class="qty">
-          <button data-dec="${l.id}" aria-label="Remove one ${esc(l.name)}">−</button>${l.quantity}<button data-add="${l.id}" aria-label="Add one ${esc(l.name)}">+</button></span></div>`).join('')
+      const summary = lines.map(l => `<div class="row"><span>${esc(l.name)}${l.options.length ? `<span class="line-opts">${l.options.map(esc).join(' · ')}</span>` : ''}</span><span class="qty">
+          <button data-dec="${esc(l.key)}" aria-label="Remove one ${esc(l.name)}">−</button>${l.quantity}<button data-add="${esc(l.key)}" aria-label="Add one ${esc(l.name)}">+</button></span></div>`).join('')
         + `<div class="total"><span>Total</span><span>${money(cartTotal(lines))}</span></div>`;
       const error = errorMsg ? `<p class="error" role="alert">${esc(errorMsg)}</p>` : '';
 
@@ -373,7 +655,9 @@
             <div class="hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off" /></label></div>
             <label class="field">Notes for the kitchen <small>(optional)</small><textarea name="notes" placeholder="${type === 'eatIn' ? 'Table number, allergies...' : 'Allergies, gate code...'}">${esc(customer.notes)}</textarea></label>
             ${paySection(type)}
-            <button class="go" type="submit" ${sending || !canPay(type) ? 'disabled' : ''}>${sending ? 'Sending...'
+            ${isOpenNow(r) ? '' : `<p class="error">${esc(r.name)} is closed right now${r.status.opens ? ` and opens ${esc(r.status.opens)}` : ''}.</p>`}
+            <button class="go" type="submit" ${sending || !canPay(type) || !isOpenNow(r) ? 'disabled' : ''}>${sending ? 'Sending...'
+              : !isOpenNow(r) ? 'Closed'
               : chosenPay(type) === 'online' ? 'Continue to payment | ' + money(cartTotal(lines)) : 'Place order | ' + money(cartTotal(lines))}</button>
           </form>
           <p style="text-align:center;margin:12px 0 0"><button class="link" data-step="cart">‹ Back to cart</button></p>${error}`;
@@ -381,7 +665,8 @@
       }
       $('#cart').innerHTML = `<h2>Your order</h2>${typePicker}`
         + (lines.length ? summary : '<p class="empty">Nothing yet. Add an item from the menu.</p>')
-        + `<button class="go" data-step="checkout" ${lines.length ? '' : 'disabled'}>Checkout</button>${error}`;
+        + (isOpenNow(r) ? `<button class="go" data-step="checkout" ${lines.length ? '' : 'disabled'}>Checkout</button>`
+          : `<button class="go" disabled>${esc(r.status.label)}</button>`) + error;
     }
 
     // ---- How the customer pays ----
@@ -428,7 +713,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             // The server looks up names and prices itself; it only needs ids and amounts
-            items: lines.map(l => ({ id: l.id, quantity: l.quantity })),
+            items: lines.map(l => ({ id: l.id, quantity: l.quantity, ...(l.picks.length ? { options: l.picks } : {}) })),
             orderType: type,
             restaurantId: r.id,
             customer,
@@ -437,6 +722,7 @@
           })
         });
         const data = await res.json();
+        if (res.status === 409) refreshRestaurants();   // it just closed: update the page
         if (!res.ok) throw new Error(data.message || 'Could not place the order.');
         remember(data.order);
         if (data.checkoutUrl) {
@@ -487,7 +773,7 @@
           </div>
           <div class="panel">
             <h2 style="margin:0 0 8px;font-size:19px">Your order</h2>
-            ${(o.items || []).map(i => `<div class="row"><span>${qtyOf(i)} × ${esc(i.name)}</span><span>${money(i.price * qtyOf(i))}</span></div>`).join('')}
+            ${(o.items || []).map(i => `<div class="row"><span>${qtyOf(i)} × ${esc(i.name)}${i.options?.length ? `<span class="line-opts">${i.options.map(esc).join(' · ')}</span>` : ''}</span><span>${money(i.price * qtyOf(i))}</span></div>`).join('')}
             <div class="total"><span>Total</span><span>${money(o.total)}</span></div>
             ${payLine(o)}
             ${c.name ? `<p class="meta" style="margin-top:14px">For ${esc(c.name)} | ${esc(c.phone)}${c.address ? '<br>' + esc(c.address) : ''}${c.notes ? '<br>Note: ' + esc(c.notes) : ''}</p>` : ''}
@@ -713,6 +999,8 @@
     // ---- Screens are picked by the URL: #/  #/r/1  #/order/5  #/order/5/<code>  #/orders ----
     function route() {
       stopPoll();
+      $('#app').classList.remove('has-cart-bar');
+      if (chooser) closeChooser();
       const h = location.hash;
       let m;
       if ((m = h.match(/^#\/r\/(\d+)/))) {
@@ -740,6 +1028,21 @@
       const d = b.dataset;
       if (d.cuisine) { category = d.cuisine; return showHome(); }
       if (d.jump) return document.getElementById(d.jump)?.scrollIntoView({ behavior: 'smooth' });
+      if (d.choose) return openChooser(Number(d.choose), b);
+      if ('closeChooser' in d) return closeChooser();
+      if (d.chooserQty && chooser) { chooser.quantity = Math.max(1, Math.min(20, chooser.quantity + Number(d.chooserQty))); return drawChooser(); }
+      if (d.count && chooser) {
+        const [gi, ci, step] = d.count.split(':').map(Number);
+        const g = optionGroups(current, chooser.item)[gi];
+        const counts = countsOf(g, chooser.picks[gi]);
+        counts[ci] = Math.max(0, Math.min(g.max ?? 10, counts[ci] + step));
+        chooser.picks[gi] = counts;
+        drawChooser();
+        document.querySelector(`[data-count="${gi}:${ci}:${step}"]:not([disabled])`)?.focus();
+        return;
+      }
+      if (d.clearGroup && chooser) { chooser.picks[Number(d.clearGroup)] = null; return drawChooser(); }
+      if ('goCart' in d) return $('#cart')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       if (d.pay) return resumePayment(parseInt(d.pay), b);
       if ('signout' in d) return signOut();
       if ('deleteAccount' in d) return deleteAccount();
@@ -758,12 +1061,22 @@
     document.addEventListener('input', e => {
       if (e.target.id === 'search') { search = e.target.value; showCards(); }
     });
+    // Clicking the dark area around the choices window closes it
+    document.addEventListener('mousedown', e => { if (chooser && e.target.id === 'chooser') closeChooser(); });
     document.addEventListener('change', e => {
+      if (chooser && e.target.closest('#chooser-form') && /^g\d+$/.test(e.target.name)) {
+        chooser.picks[Number(e.target.name.slice(1))] = Number(e.target.value);
+        const focused = e.target.name + '=' + e.target.value;
+        drawChooser();
+        document.querySelector(`#chooser-form input[name="${focused.split('=')[0]}"][value="${focused.split('=')[1]}"]`)?.focus();
+        return;
+      }
       if (e.target.name === 'type' && current) { readForm(); orderTypes[current.id] = e.target.value; saveCarts(); showCart(); }
       if (e.target.name === 'pay' && current) { readForm(); payMethod = e.target.value; showCart(); }
     });
     document.addEventListener('submit', e => {
       if (e.target.id === 'checkout') { e.preventDefault(); placeOrder(); }
+      if (e.target.id === 'chooser-form') { e.preventDefault(); addFromChooser(); }
       if (e.target.id === 'account-form') { e.preventDefault(); saveAccount(e.target); }
     });
 
@@ -775,6 +1088,7 @@
         const [res, pay, auth, me] = await Promise.all([fetch('/api/restaurants'), fetch('/api/payments/config').catch(() => null),
           fetch('/api/auth/config').catch(() => null), fetch('/api/auth/me').catch(() => null)]);
         restaurants = await res.json();
+        loadedAt = Date.now();
         if (pay?.ok) payConfig = await pay.json();
         if (auth?.ok) authConfig = await auth.json();
         if (me?.ok) ({ user } = await me.json());

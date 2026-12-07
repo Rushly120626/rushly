@@ -3,3 +3,6 @@ node_modules
 
 # customer accounts
 users.json
+
+# restaurants kept on this computer only (demos)
+data/local-restaurants.json
