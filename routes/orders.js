@@ -6,6 +6,7 @@ const crypto = require('crypto');
 const { requireKitchen, sameText } = require('./kitchenAuth');
 const { readOrders, saveOrders } = require('./orderStore');
 const payments = require('./payments');
+const accounts = require('./accounts');
 
 const router = express.Router();
 const restaurants = require('../data/restaurants.json');
@@ -187,6 +188,8 @@ router.post('/', async (req, res) => {
     token: crypto.randomBytes(18).toString('base64url'),   // the customer's secret code for tracking
     createdAt: new Date().toISOString()
   };
+  const user = accounts.currentUser(req);   // signed in? link the order to the account
+  if (user) newOrder.userId = user.id;
   orders.push(newOrder);
   saveOrders(orders);
   recent.push(now);
