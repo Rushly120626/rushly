@@ -790,9 +790,9 @@
     function payLine(o) {
       const p = o.payment;
       if (!p) return '';
-      const text = p.status === 'paid' ? '<span class="paid">✓ Paid by card</span>'
-        : p.status === 'refunded' ? 'Refunded to your card'
-        : p.method === 'counter' ? (o.orderType === 'eatIn' ? 'Pay at the table' : 'Pay when you pick up')
+      const text = p.status === 'paid' ? `<span class="paid">✓ Paid${p.method === 'online' ? ' by card' : ''}</span>`
+        : p.status === 'refunded' ? (p.method === 'online' ? 'Refunded to your card' : 'Refunded')
+        : p.method === 'counter' ? (o.orderType === 'eatIn' ? 'Pay at the table' : o.orderType === 'delivery' ? 'Pay when it arrives' : 'Pay when you pick up')
         : 'Not paid yet';
       return `<p class="meta" style="margin-top:10px">${text}</p>`;
     }

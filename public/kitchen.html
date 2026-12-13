@@ -1,4 +1,4 @@
-<!-- Rushly Kitchen - Restaurant owners see new orders and update their status -->
+<!-- Rushly Kitchen screen - the kitchen sees orders come in, checks items off and moves them along -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,100 +7,150 @@
   <title>Rushly Kitchen</title>
   <link rel="icon" href="/logo.svg" type="image/svg+xml" />
   <style>
-    :root { --primary:#ff3d00; --bg:#f6f6f8; --ink:#1a1a1f; --muted:#666; --line:#e8e8ec; --radius:14px; }
+    :root { --primary:#ff3d00; --bg:#111216; --panel:#1b1d23; --card:#23262e; --ink:#f3f3f5; --muted:#a2a6b0; --line:#343843;
+            --green:#2e9d5b; --amber:#e0a100; --red:#e5484d; --radius:14px; }
     * { box-sizing:border-box; }
     body { font-family:-apple-system,Arial,sans-serif; background:var(--bg); color:var(--ink); margin:0; }
-    button, select { font:inherit; }
+    button, select, input { font:inherit; }
     button { cursor:pointer; }
-    button:focus-visible, select:focus-visible { outline:3px solid #ffb300; outline-offset:2px; }
-    header { background:#fff; border-bottom:1px solid var(--line); padding:12px 24px; display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; }
-    .logo { display:flex; align-items:center; gap:10px; font-weight:800; font-size:22px; color:var(--primary); }
-    .logo img { width:34px; height:34px; }
-    .tools { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
-    select { padding:9px 14px; border-radius:10px; border:1.5px solid var(--line); background:#fff; }
-    label.toggle { font-size:14px; color:var(--muted); display:flex; align-items:center; gap:6px; }
-    main { max-width:1200px; margin:0 auto; padding:22px 18px 60px; }
-    .opts { display:block; font-size:14px; font-weight:700; color:#b3361a; margin:2px 0 0; }
-    .board { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; align-items:start; }
-    @media (max-width:860px) { .board { grid-template-columns:1fr; } }
-    .col h2 { font-size:17px; margin:0 0 10px; display:flex; justify-content:space-between; }
-    .col h2 span { background:var(--ink); color:#fff; border-radius:999px; padding:0 10px; font-size:14px; line-height:24px; }
-    .col.new h2 span { background:var(--primary); }
-    .order { background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:16px; margin-bottom:14px; }
-    .col.new .order { border-left:5px solid var(--primary); }
-    .top { display:flex; justify-content:space-between; gap:8px; align-items:baseline; }
-    .top b { font-size:18px; }
-    .age { color:var(--muted); font-size:13px; }
-    .tag { display:inline-block; font-size:13px; font-weight:700; background:#fff1ea; color:#b32d00; border-radius:999px; padding:2px 12px; margin:6px 6px 0 0; }
-    .rest { color:var(--muted); font-size:14px; margin-top:6px; }
-    ul { list-style:none; padding:0; margin:12px 0; }
-    li { display:flex; justify-content:space-between; gap:10px; padding:4px 0; font-size:16px; }
-    li b { min-width:34px; }
-    .go { width:100%; border:0; border-radius:10px; background:var(--primary); color:#fff; padding:11px; font-weight:700; }
-    .go:disabled { opacity:0.5; cursor:wait; }
-    .empty { color:var(--muted); font-size:14px; }
-    .msg { color:#b3261e; }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline:3px solid #ffb300; outline-offset:2px; }
     [hidden] { display:none !important; }
-    .reject { width:100%; margin-top:8px; background:none; border:1.5px solid var(--line); border-radius:10px; padding:8px; color:#b3261e; font-weight:600; }
-    .reject:hover { border-color:#b3261e; }
-    .tag.cancelled { background:#eef0f2; color:var(--muted); }
-    .tag.paid { background:#e3f5ea; color:#1b6b3d; }
-    .tag.due { background:#fff4d6; color:#7a5200; }
+    header { background:var(--panel); border-bottom:1px solid var(--line); padding:10px 20px; display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; position:sticky; top:0; z-index:5; }
+    .logo { display:flex; align-items:center; gap:10px; font-weight:800; font-size:21px; color:var(--primary); }
+    .logo img { width:32px; height:32px; }
+    .clock { color:var(--muted); font-weight:600; font-size:15px; margin-left:8px; }
+    .tools { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+    select { padding:8px 12px; border-radius:10px; border:1.5px solid var(--line); background:var(--card); color:var(--ink); }
+    label.toggle { font-size:14px; color:var(--muted); display:flex; align-items:center; gap:6px; }
     .link { background:none; border:0; color:var(--muted); font-size:14px; text-decoration:underline; padding:0; }
-    .login { max-width:360px; margin:60px auto; background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:26px; }
+    main { padding:16px 16px 60px; }
+    .msg { color:#ff8a80; margin:0 0 10px; }
+    .board { display:grid; grid-template-columns:repeat(var(--cols,3),minmax(0,1fr)); gap:16px; align-items:start; }
+    @media (max-width:900px) { .board { grid-template-columns:repeat(var(--cols,3),300px); overflow-x:auto; padding-bottom:8px; } }
+    @media (max-width:600px) { .board { grid-template-columns:1fr; overflow:visible; } .col { min-height:0; } }
+    .col { background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:12px; min-height:200px; }
+    .col h2 { font-size:16px; letter-spacing:.04em; text-transform:uppercase; margin:2px 4px 12px; display:flex; justify-content:space-between; align-items:center; }
+    .col h2 span { background:#3a3e49; color:#fff; border-radius:999px; padding:0 11px; font-size:14px; line-height:26px; }
+    .col.new h2 span { background:var(--primary); }
+    .col.ready h2 span { background:var(--green); }
+    .empty { color:var(--muted); font-size:14px; margin:4px; }
+
+    .order { background:var(--card); border-radius:12px; margin-bottom:12px; overflow:hidden; border:1px solid var(--line); }
+    .order.fresh { animation:flash 1s ease 3; }
+    @keyframes flash { 50% { box-shadow:0 0 0 4px var(--primary); } }
+    .bar { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:9px 12px; background:var(--green); color:#fff; }
+    .bar.late { background:var(--amber); color:#1a1400; }
+    .bar.very-late { background:var(--red); }
+    .bar.done { background:#3a3e49; }
+    .bar .num { font-size:22px; font-weight:900; }
+    .bar .type { font-weight:800; font-size:14px; letter-spacing:.05em; text-transform:uppercase; }
+    .bar .timer { font-weight:800; font-variant-numeric:tabular-nums; }
+    .body { padding:10px 12px 12px; }
+    .sent { background:var(--red); color:#fff; font-weight:800; border-radius:8px; padding:6px 10px; margin-bottom:8px; }
+    .who { color:var(--muted); font-size:14px; }
+    .who b { color:var(--ink); }
+    .table { font-size:18px; font-weight:800; color:#ffd2c2; }
+    .note { background:#fff3b0; color:#2a2200; font-weight:700; border-radius:8px; padding:6px 10px; margin-top:8px; }
+    .tags { margin-top:6px; }
+    .tag { display:inline-block; font-size:12px; font-weight:800; border-radius:999px; padding:2px 10px; margin:0 6px 4px 0; background:#3a3e49; }
+    .tag.paid { background:#1d4d33; color:#a6f0c4; }
+    .tag.due { background:#5a4300; color:#ffe08a; }
+    .tag.off { background:#3a3e49; color:var(--muted); }
+    ul { list-style:none; padding:0; margin:10px 0 0; }
+    .line { width:100%; display:flex; gap:10px; text-align:left; background:none; border:0; border-top:1px solid var(--line); color:var(--ink); padding:9px 2px; font-size:17px; }
+    .line .q { font-weight:900; min-width:30px; color:#ffb199; }
+    .line .opts { display:block; font-size:14px; font-weight:600; color:#c9cdd6; margin-top:2px; }
+    .line .check { margin-left:auto; width:24px; height:24px; flex:none; border:2px solid var(--line); border-radius:6px; display:grid; place-items:center; font-size:15px; }
+    .line.done { opacity:.45; }
+    .line.done .name { text-decoration:line-through; }
+    .line.done .check { background:var(--green); border-color:var(--green); }
+    .line:disabled { cursor:default; }
+    .total { display:flex; justify-content:space-between; color:var(--muted); font-size:14px; margin-top:8px; }
+    .actions { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+    .go { flex:1 1 100%; border:0; border-radius:10px; background:var(--primary); color:#fff; padding:13px; font-weight:800; font-size:16px; }
+    .go.ready { background:var(--green); }
+    .small { flex:1; border:1.5px solid var(--line); background:none; color:var(--ink); border-radius:10px; padding:9px 6px; font-weight:700; font-size:14px; }
+    .small:hover { border-color:var(--muted); }
+    .small.danger { color:#ff8a80; }
+    .small.danger:hover { border-color:#ff8a80; }
+    button:disabled { opacity:.5; cursor:wait; }
+
+    .toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:#fff; color:#1a1a1f; border-radius:12px; padding:12px 16px; display:flex; gap:16px; align-items:center; box-shadow:0 8px 30px #0008; z-index:20; font-weight:600; }
+    .toast button { border:0; background:var(--primary); color:#fff; border-radius:8px; padding:8px 14px; font-weight:800; }
+
+    .login { max-width:360px; margin:60px auto; background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:26px; }
     .login h1 { margin:0 0 6px; font-size:22px; }
-    .login input { display:block; width:100%; margin:14px 0 4px; font:inherit; padding:11px 12px; border:1.5px solid var(--line); border-radius:10px; }
-    .login input:focus-visible { outline:3px solid #ffb300; outline-offset:2px; }
+    .login input { display:block; width:100%; margin:14px 0 4px; padding:11px 12px; border:1.5px solid var(--line); border-radius:10px; background:var(--card); color:var(--ink); }
+    .login .go { margin-top:10px; }
   </style>
 </head>
 <body>
   <header>
-    <div class="logo"><img src="/logo.svg" alt="" /> Rushly Kitchen</div>
-    <div class="tools">
-      <label class="toggle"><input type="checkbox" id="showDone" /> Show finished</label>
+    <div class="logo"><img src="/logo.svg" alt="" /> Rushly Kitchen <span class="clock" id="clock"></span></div>
+    <div class="tools" id="tools">
       <select id="who" aria-label="Choose restaurant"></select>
+      <label class="toggle"><input type="checkbox" id="showDone" /> Finished</label>
+      <label class="toggle"><input type="checkbox" id="sound" /> Sound</label>
+      <label class="toggle" title="Prints a ticket for every new order. Your browser asks first unless it is set up for silent printing."><input type="checkbox" id="autoPrint" /> Auto-print</label>
+      <a class="link" href="/pos.html">Staff POS</a>
+      <a class="link" href="/tickets.html">Tickets</a>
       <button class="link" id="signout" type="button">Sign out</button>
     </div>
   </header>
   <main>
     <form class="login" id="login" hidden>
       <h1>Kitchen sign-in</h1>
-      <p class="empty">Orders include customer names, phone numbers and addresses, so this board needs the kitchen password.</p>
+      <p class="empty">Orders include customer names, phone numbers and addresses, so this screen needs the kitchen password.</p>
       <label for="pw" class="empty">Password</label>
       <input id="pw" type="password" autocomplete="current-password" required />
       <p class="msg" id="login-msg" role="alert"></p>
       <button class="go" type="submit">Sign in</button>
     </form>
-    <p class="msg" id="msg"></p>
+    <p class="msg" id="msg" role="alert"></p>
     <div class="board" id="board"></div>
   </main>
+  <div class="toast" id="toast" hidden><span id="toast-text"></span><button type="button" id="undo">Undo</button></div>
 
+  <script src="/staff.js"></script>
   <script>
+    const { esc, money, print, askReason } = RushlyStaff;
     let orders = [];
     let restaurants = [];
     let selected = new URLSearchParams(location.search).get('restaurant') || 'all';  // e.g. kitchen.html?restaurant=1
-    const busy = new Set();     // orders being updated right now
+    const busy = new Set();      // orders being updated right now
+    let seen = null;             // ids of orders already shown, to spot new ones (null until the first load)
+    const fresh = new Set();     // orders that just came in (they flash)
+    let lastDrawn = '';
+    let undo = null, undoTimer = null;
     const $ = s => document.querySelector(s);
-    const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
-    const money = n => '$' + Number(n || 0).toFixed(2);
-    const TYPES = { delivery:'Delivery', pickup:'Pickup', eatIn:'Eat in' };
+    const TYPES = { delivery:'Delivery', pickup:'Pickup', eatIn:'Dine in' };
+    const LATE_MIN = 10, VERY_LATE_MIN = 20;   // timer turns yellow, then red
+
+    // Settings for this screen, remembered on this device
+    const setting = (id, key) => {
+      $(id).checked = localStorage.getItem(key) === '1';
+      $(id).addEventListener('change', e => { localStorage.setItem(key, e.target.checked ? '1' : '0'); if (key === 'rushly-kds-done') draw(true); });
+    };
+    setting('#showDone', 'rushly-kds-done');
+    setting('#sound', 'rushly-kds-sound');
+    setting('#autoPrint', 'rushly-kds-print');
 
     // ---- Sign-in: the server hands out a pass that lasts 12 hours (routes/kitchenAuth.js) ----
     let pass = localStorage.getItem('rushly-kitchen-pass') || '';
     let timer = null;
-    const authed = (url, opts = {}) => fetch(url, { ...opts, headers: { ...(opts.headers || {}), Authorization: 'Bearer ' + pass } });
+    const authed = (url, opts = {}) => fetch(url, { ...opts, headers: { ...(opts.headers || {}), 'Content-Type': 'application/json', Authorization: 'Bearer ' + pass } });
     function showLogin(message) {
       pass = ''; localStorage.removeItem('rushly-kitchen-pass');
       clearInterval(timer); timer = null;
-      orders = []; $('#board').innerHTML = ''; $('#msg').textContent = '';
-      document.querySelector('.tools').hidden = true;
+      orders = []; seen = null; lastDrawn = ''; $('#board').innerHTML = ''; $('#msg').textContent = '';
+      $('#tools').hidden = true;
       $('#login').hidden = false;
       $('#login-msg').textContent = message || '';
       $('#pw').focus();
     }
     function showBoard() {
       $('#login').hidden = true;
-      document.querySelector('.tools').hidden = false;
+      $('#tools').hidden = false;
       refresh();
       if (!timer) timer = setInterval(refresh, 5000);
     }
@@ -120,62 +170,104 @@
     });
     $('#signout').addEventListener('click', () => showLogin('Signed out.'));
 
-    // What happens when the button on a card is pressed
+    // The big button on each card moves the order one step forward
     const NEXT = {
-      new:       { status:'preparing', label:'Start preparing' },
-      preparing: { status:'ready',     label:'Mark ready' },
-      ready:     { status:'completed', label:'Complete order' }
+      new:       { status:'preparing', label:'Start' },
+      preparing: { status:'ready',     label:'Ready' },
+      ready:     { status:'completed', label:'Done' }
     };
+    const DONE_WORDS = { delivery:'Out for delivery', pickup:'Picked up', eatIn:'Served' };
     const COLUMNS = [ ['new','New'], ['preparing','Preparing'], ['ready','Ready'] ];
 
-    function ago(iso) {
-      const mins = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
-      if (mins < 1) return 'just now';
-      if (mins < 60) return mins + ' min ago';
-      return Math.floor(mins / 60) + ' hr ' + (mins % 60) + ' min ago';
-    }
+    const minutes = iso => Math.max(0, Math.floor((Date.now() - new Date(iso)) / 60000));
+    const clockText = m => m < 60 ? m + ' min' : Math.floor(m / 60) + 'h ' + (m % 60) + 'm';
 
-    // Payment label: paid by card online, refunded, or money to collect at the counter
     function payTag(o) {
       const p = o.payment;
       if (!p) return '';
-      if (p.status === 'paid') return '<span class="tag paid">✓ Paid online</span>';
-      if (p.status === 'refunded') return '<span class="tag cancelled">Refunded</span>';
-      if (p.method === 'counter' && o.status !== 'cancelled') return `<span class="tag due">Collect ${money(o.total)}</span>`;
+      if (p.status === 'paid') return `<span class="tag paid">✓ Paid ${p.method === 'online' ? 'online' : esc(p.paidWith || '')}</span>`;
+      if (p.status === 'refunded') return '<span class="tag off">Refunded</span>';
+      if (p.method === 'counter' && o.status !== 'cancelled') {
+        return `<span class="tag due">Collect ${money(o.total)}${o.orderType === 'delivery' ? ' on delivery' : ''}</span>`;
+      }
       return '';
     }
 
     function card(o) {
-      const items = (o.items || []).map(i => `<li><span><b>${i.quantity ?? i.qty ?? 1} ×</b> ${esc(i.name)}${i.options?.length ? `<span class="opts">${i.options.map(esc).join(' · ')}</span>` : ''}</span></li>`).join('');
+      const finished = o.status === 'completed' || o.status === 'cancelled';
+      const m = minutes(o.createdAt);
+      const late = finished ? 'done' : m >= VERY_LATE_MIN ? 'very-late' : m >= LATE_MIN ? 'late' : '';
+      const c = o.customer || {};
+      const off = busy.has(o.id) ? 'disabled' : '';
+      const items = (o.items || []).map((i, n) => `<li><button class="line ${i.done ? 'done' : ''}" data-act="item" data-id="${o.id}" data-index="${n}" ${finished ? 'disabled' : off}
+          aria-pressed="${i.done ? 'true' : 'false'}"><span class="q">${i.quantity ?? i.qty ?? 1}×</span>
+          <span><span class="name">${esc(i.name)}</span>${i.options?.length ? `<span class="opts">${i.options.map(esc).join(' · ')}</span>` : ''}</span>
+          <span class="check" aria-hidden="true">${i.done ? '✓' : ''}</span></button></li>`).join('');
       const next = NEXT[o.status];
-      return `<div class="order">
-        <div class="top"><b>Order #${o.id}</b><span class="age">${ago(o.createdAt)}</span></div>
-        <span class="tag">${esc(TYPES[o.orderType] || o.orderType)}</span>${o.status === 'cancelled' ? '<span class="tag cancelled">Rejected</span>' : ''}${payTag(o)}
-        ${selected === 'all' ? `<div class="rest">${esc(o.restaurantName)}</div>` : ''}
-        ${o.customer ? `<div class="rest"><b style="color:var(--ink)">${esc(o.customer.name)}</b> | ${esc(o.customer.phone)}${o.customer.address ? '<br>' + esc(o.customer.address) : ''}</div>` : ''}
-        ${o.customer?.notes ? `<div class="rest">Note: ${esc(o.customer.notes)}</div>` : ''}
-        <ul>${items}</ul>
-        <div class="top"><span class="age">Total</span><b>${money(o.total)}</b></div>
-        ${next ? `<button class="go" data-id="${o.id}" data-status="${next.status}" ${busy.has(o.id) ? 'disabled' : ''} style="margin-top:12px">${next.label}</button>` : ''}
-        ${o.status === 'new' || o.status === 'preparing' ? `<button class="reject" data-id="${o.id}" data-status="cancelled" ${busy.has(o.id) ? 'disabled' : ''}>Reject order</button>` : ''}
+      const nextLabel = o.status === 'ready' ? DONE_WORDS[o.orderType] || 'Done' : next?.label;
+      return `<div class="order ${fresh.has(o.id) ? 'fresh' : ''}">
+        <div class="bar ${late}"><span class="num">#${o.id}</span><span class="type">${esc(TYPES[o.orderType] || o.orderType)}</span>
+          <span class="timer">${o.status === 'cancelled' ? 'Rejected' : o.status === 'completed' ? 'Done' : clockText(m)}</span></div>
+        <div class="body">
+          ${o.sentBack && !finished ? `<div class="sent">↩ Sent back: ${esc(o.sentBack.reason)}</div>` : ''}
+          ${c.tableNumber ? `<div class="table">Table ${esc(c.tableNumber)}</div>` : ''}
+          <div class="who"><b>${esc(c.name || 'Walk-in')}</b>${c.phone ? ' · ' + esc(c.phone) : ''}${c.address ? '<br>' + esc(c.address) : ''}</div>
+          ${selected === 'all' ? `<div class="who">${esc(o.restaurantName)}</div>` : ''}
+          <div class="tags">${o.source === 'pos' ? '<span class="tag">Counter</span>' : '<span class="tag">Online</span>'}${payTag(o)}</div>
+          ${c.notes ? `<div class="note">Note: ${esc(c.notes)}</div>` : ''}
+          <ul>${items}</ul>
+          <div class="total"><span>Total</span><b>${money(o.total)}</b></div>
+          <div class="actions">
+            ${next ? `<button class="go ${o.status === 'preparing' ? 'ready' : ''}" data-act="status" data-id="${o.id}" data-status="${next.status}" ${off}>${esc(nextLabel)}</button>` : ''}
+            ${o.status === 'ready' || o.status === 'completed' ? `<button class="small" data-act="sendback" data-id="${o.id}" ${off}>↩ Send back</button>` : ''}
+            ${o.status === 'completed' ? `<button class="small" data-act="status" data-id="${o.id}" data-status="ready" ${off}>Recall</button>` : ''}
+            <button class="small" data-act="print" data-id="${o.id}">Print</button>
+            ${o.status === 'new' || o.status === 'preparing' ? `<button class="small danger" data-act="reject" data-id="${o.id}" ${off}>Reject</button>` : ''}
+          </div>
+        </div>
       </div>`;
     }
 
-    function render() {
+    // Draw the screen (only when something changed, so a tap is never lost to a redraw)
+    function draw(force) {
       const mine = orders.filter(o => selected === 'all' || String(o.restaurantId) === selected);
-      const cols = COLUMNS.map(([key, title]) => {
-        const list = mine.filter(o => o.status === key);
-        return `<section class="col ${key}"><h2>${title} <span>${list.length}</span></h2>`
+      const key = JSON.stringify([mine, [...busy], [...fresh], selected, $('#showDone').checked, Math.floor(Date.now() / 30000)]);
+      if (!force && key === lastDrawn) return;
+      lastDrawn = key;
+      const cols = COLUMNS.map(([k, title]) => {
+        const list = mine.filter(o => o.status === k);
+        return `<section class="col ${k}"><h2>${title} <span>${list.length}</span></h2>`
           + (list.length ? list.map(card).join('') : '<p class="empty">Nothing here.</p>') + '</section>';
       });
       if ($('#showDone').checked) {
-        const done = mine.filter(o => o.status === 'completed' || o.status === 'cancelled').reverse();
-        cols.push(`<section class="col"><h2>Finished <span>${done.length}</span></h2>` + (done.length ? done.map(card).join('') : '<p class="empty">Nothing here.</p>') + '</section>');
+        const today = new Date().toDateString();
+        const done = mine.filter(o => (o.status === 'completed' || o.status === 'cancelled') && new Date(o.createdAt).toDateString() === today).reverse().slice(0, 30);
+        cols.push(`<section class="col"><h2>Finished today <span>${done.length}</span></h2>` + (done.length ? done.map(card).join('') : '<p class="empty">Nothing here.</p>') + '</section>');
       }
+      $('#board').style.setProperty('--cols', cols.length);
       $('#board').innerHTML = cols.join('');
-      const fresh = mine.filter(o => o.status === 'new').length;
-      document.title = (fresh ? `(${fresh}) ` : '') + 'Rushly Kitchen';
+      const waiting = mine.filter(o => o.status === 'new').length;
+      document.title = (waiting ? `(${waiting}) ` : '') + 'Rushly Kitchen';
     }
+
+    // A short two-note chime for new orders
+    let audio = null;
+    function chime() {
+      try {
+        audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+        [0, 0.18].forEach((t, i) => {
+          const osc = audio.createOscillator(), gain = audio.createGain();
+          osc.frequency.value = i ? 1320 : 880;
+          gain.gain.setValueAtTime(0.0001, audio.currentTime + t);
+          gain.gain.exponentialRampToValueAtTime(0.4, audio.currentTime + t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + t + 0.25);
+          osc.connect(gain).connect(audio.destination);
+          osc.start(audio.currentTime + t); osc.stop(audio.currentTime + t + 0.3);
+        });
+      } catch { /* no sound on this device */ }
+    }
+    // Browsers only allow sound after someone has touched the page, so wake the audio on the first tap
+    document.addEventListener('click', () => { if ($('#sound').checked && !audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch {} } }, { once: true });
 
     // Get the latest orders from the server (runs every 5 seconds)
     async function refresh() {
@@ -184,40 +276,100 @@
         if (res.status === 401) return showLogin('Please sign in again.');
         orders = await res.json();
         $('#msg').textContent = '';
-        render();
+        const arrived = orders.filter(o => o.status === 'new' && (selected === 'all' || String(o.restaurantId) === selected) && seen && !seen.has(o.id));
+        seen = new Set(orders.map(o => o.id));
+        if (arrived.length) {
+          arrived.forEach(o => fresh.add(o.id));
+          setTimeout(() => { arrived.forEach(o => fresh.delete(o.id)); draw(); }, 3500);
+          if ($('#sound').checked) chime();
+          if ($('#autoPrint').checked) print(arrived);
+        }
+        draw();
       } catch (err) {
         $('#msg').textContent = 'Cannot reach the server. Retrying...';
       }
     }
 
-    // Change an order's status (handled by PATCH in routes/orders.js)
-    document.addEventListener('click', async e => {
-      const b = e.target.closest('button[data-id]'); if (!b) return;
-      const id = parseInt(b.dataset.id);
-      const paidOnline = orders.find(o => o.id === id)?.payment?.status === 'paid';
-      if (b.dataset.status === 'cancelled' && !confirm(`Reject order #${id}? The customer will see that it was cancelled.` + (paidOnline ? ' Their card payment will be refunded.' : ''))) return;
-      busy.add(id); render();
+    // Save a change, then reload the orders. Returns the saved order, or null if it failed.
+    async function send(id, url, method, body) {
+      busy.add(id); draw();
+      let saved = null;
       try {
-        const res = await authed('/api/orders/' + id, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ status: b.dataset.status })
-        });
-        if (res.status === 401) { busy.delete(id); return showLogin('Please sign in again.'); }
-        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message);
+        const res = await authed(url, { method, body: JSON.stringify(body) });
+        if (res.status === 401) { busy.delete(id); showLogin('Please sign in again.'); return null; }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message);
+        saved = data.order;
+        const at = orders.findIndex(o => o.id === id);
+        if (saved && at >= 0) orders[at] = saved;
       } catch (err) {
         $('#msg').textContent = err.message || 'Could not update order #' + id + '. Try again.';
       }
       busy.delete(id);
+      draw();
       refresh();
+      return saved;
+    }
+
+    function offerUndo(text, id, back) {
+      clearTimeout(undoTimer);
+      undo = { id, status: back };
+      $('#toast-text').textContent = text;
+      $('#toast').hidden = false;
+      undoTimer = setTimeout(() => { $('#toast').hidden = true; undo = null; }, 8000);
+    }
+    $('#undo').addEventListener('click', () => {
+      if (!undo) return;
+      const { id, status } = undo;
+      undo = null; $('#toast').hidden = true;
+      send(id, '/api/orders/' + id, 'PATCH', { status });
     });
 
-    $('#showDone').addEventListener('change', render);
+    document.addEventListener('click', async e => {
+      const b = e.target.closest('button[data-act]'); if (!b) return;
+      const id = parseInt(b.dataset.id);
+      const o = orders.find(x => x.id === id);
+      if (!o) return;
+      const act = b.dataset.act;
+      if (act === 'print') return print(o);
+      if (act === 'item') {
+        const n = Number(b.dataset.index);
+        o.items[n].done = !o.items[n].done;   // show it right away
+        draw(true);
+        return send(id, `/api/orders/${id}/items/${n}`, 'PATCH', { done: o.items[n].done });
+      }
+      if (act === 'sendback') {
+        const reason = await askReason(o);
+        if (!reason) return;
+        return send(id, '/api/orders/' + id, 'PATCH', { status: 'preparing', reason });
+      }
+      if (act === 'reject') {
+        const counterPaid = o.payment?.method === 'counter' && o.payment?.status === 'paid';
+        const ok = confirm(`Reject order #${id}? The customer will see that it was cancelled.`
+          + (o.payment?.status === 'paid' && o.payment.method === 'online' ? ' Their card payment will be refunded.' : '')
+          + (counterPaid ? ` They already paid ${money(o.total)} in person, so give it back.` : ''));
+        if (!ok) return;
+        return send(id, '/api/orders/' + id, 'PATCH', { status: 'cancelled' });
+      }
+      if (act === 'status') {
+        const from = o.status;
+        const saved = await send(id, '/api/orders/' + id, 'PATCH', { status: b.dataset.status });
+        if (saved && from !== 'completed') {   // a recall needs no undo
+          const words = { preparing:'started', ready:'ready', completed:'done' }[b.dataset.status] || 'moved';
+          offerUndo(`Order #${id} ${words}.`, id, from);
+        }
+      }
+    });
+
     $('#who').addEventListener('change', e => {
       selected = e.target.value;
       history.replaceState(null, '', selected === 'all' ? 'kitchen.html' : '?restaurant=' + selected);
-      render();
+      draw(true);
     });
+
+    function tick() { $('#clock').textContent = new Date().toLocaleTimeString([], { hour:'numeric', minute:'2-digit' }); }
+    tick(); setInterval(tick, 10000);
+    setInterval(() => draw(), 30000);   // keep the timers moving
 
     async function start() {
       try {
@@ -226,7 +378,7 @@
           + restaurants.map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
         $('#who').value = selected;
         if ($('#who').value !== selected) { selected = 'all'; $('#who').value = 'all'; }
-      } catch (err) { /* the order board still works without the list */ }
+      } catch (err) { /* the order screen still works without the list */ }
       if (pass) showBoard(); else showLogin();
     }
     start();

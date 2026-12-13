@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rushly POS</title>
+  <link rel="icon" href="/logo.svg" type="image/svg+xml" />
+  <style>
+    :root { --primary:#ff3d00; --bg:#f6f6f8; --ink:#1a1a1f; --muted:#666; --line:#e8e8ec; --radius:14px; }
+    * { box-sizing:border-box; }
+    body { font-family:-apple-system,Arial,sans-serif; background:var(--bg); color:var(--ink); margin:0; }
+    button, input, select, textarea { font:inherit; }
+    button { cursor:pointer; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline:3px solid #ffb300; outline-offset:2px; }
+    header { background:#fff; border-bottom:1px solid var(--line); padding:12px 24px; display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; }
+    .logo { display:flex; align-items:center; gap:10px; font-weight:800; font-size:22px; color:var(--primary); }
+    .logo img { width:34px; height:34px; }
+    .tools { display:flex; align-items:center; gap:16px; }
+    .link { background:none; border:0; color:var(--muted); font-size:14px; text-decoration:underline; padding:0; }
+    main { max-width:1280px; margin:0 auto; padding:22px 18px 48px; }
+    .layout { display:grid; grid-template-columns:minmax(0,1fr) 370px; gap:22px; align-items:start; }
+    .toolbar { display:flex; gap:10px; margin-bottom:14px; }
+    .toolbar select, .toolbar input, .field input, .field select, .field textarea { border:1.5px solid var(--line); border-radius:10px; padding:11px 12px; background:#fff; }
+    .toolbar select { min-width:190px; }
+    .toolbar input { flex:1; min-width:120px; }
+    .order-details { background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; margin-bottom:18px; }
+    .order-details h1 { font-size:20px; margin:0 0 8px; }
+    .details-grid { display:grid; grid-template-columns:1fr 1fr 1fr 2fr; gap:0 14px; align-items:start; }
+    .details-grid .field { margin-top:8px; }
+    .categories { display:flex; gap:8px; overflow-x:auto; padding:2px 0 12px; margin-bottom:4px; scrollbar-width:thin; }
+    .category { flex:none; border:1.5px solid var(--line); background:#fff; border-radius:999px; padding:7px 13px; font-size:14px; font-weight:700; white-space:nowrap; }
+    .category.active { background:var(--ink); color:#fff; border-color:var(--ink); }
+    .menu-section { margin-bottom:22px; }
+    .menu-section h2 { font-size:18px; margin:8px 0 10px; }
+    .menu-items { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:12px; }
+    .item { min-height:104px; background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:15px; text-align:left; color:var(--ink); }
+    .item:hover { border-color:var(--primary); }
+    .item b { display:block; font-size:16px; margin-bottom:7px; }
+    .item span { color:var(--muted); font-size:14px; }
+    .cart { position:sticky; top:16px; background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:18px; }
+    .cart h1 { font-size:22px; margin:0 0 14px; }
+    .cart-line { display:flex; justify-content:space-between; gap:10px; padding:12px 0; border-top:1px solid var(--line); }
+    .line-name { font-weight:700; }
+    .line-options { display:block; color:var(--muted); font-size:13px; font-weight:400; margin-top:3px; }
+    .line-price { color:var(--muted); font-size:13px; margin-top:4px; }
+    .qty { display:flex; align-items:center; gap:8px; white-space:nowrap; }
+    .qty button { width:30px; height:30px; border:1px solid var(--line); border-radius:8px; background:#fff; font-weight:700; }
+    .qty button:hover { border-color:var(--primary); color:var(--primary); }
+    .field { display:block; margin-top:12px; font-size:14px; font-weight:700; }
+    .field input, .field select, .field textarea { display:block; width:100%; margin-top:5px; font-weight:400; }
+    .field textarea { resize:vertical; min-height:64px; }
+    .total { display:flex; justify-content:space-between; font-size:18px; font-weight:800; border-top:1px solid var(--line); margin-top:12px; padding-top:14px; }
+    .go { width:100%; border:0; border-radius:10px; background:var(--primary); color:#fff; padding:13px; font-weight:700; margin-top:14px; }
+    .go:disabled { opacity:.45; cursor:not-allowed; }
+    .empty { color:var(--muted); font-size:14px; }
+    .msg { color:#b3261e; font-size:14px; }
+    .success { color:#1b6b3d; background:#e3f5ea; border-radius:10px; padding:10px 12px; }
+    .login { max-width:360px; margin:60px auto; background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:26px; }
+    .login h1 { margin:0 0 6px; font-size:22px; }
+    .login input { display:block; width:100%; margin:14px 0 4px; padding:11px 12px; border:1.5px solid var(--line); border-radius:10px; }
+    .modal-bg { position:fixed; inset:0; z-index:10; background:#0008; display:grid; place-items:center; padding:16px; }
+    .modal { width:min(480px,100%); max-height:90vh; overflow:auto; background:#fff; border-radius:16px; padding:20px; }
+    .modal h2 { margin:0; }
+    .modal fieldset { border:0; border-top:1px solid var(--line); margin:16px 0 0; padding:12px 0 0; }
+    .modal legend { font-weight:700; padding:0 8px 0 0; }
+    .choice { display:flex; justify-content:space-between; gap:10px; padding:8px 0; }
+    .choice input[type="number"] { width:74px; }
+    [hidden] { display:none !important; }
+    .tabs { display:flex; gap:6px; background:var(--bg); border-radius:12px; padding:4px; }
+    .tab { border:0; background:none; border-radius:9px; padding:8px 14px; font-weight:700; color:var(--muted); }
+    .tab.active { background:#fff; color:var(--ink); box-shadow:0 1px 3px #0002; }
+    .tab .count { display:inline-block; min-width:22px; margin-left:4px; border-radius:999px; background:var(--primary); color:#fff; font-size:12px; line-height:20px; padding:0 6px; }
+    .pay-row { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:6px; }
+    .pay-row button { border:1.5px solid var(--line); background:#fff; border-radius:10px; padding:9px 4px; font-weight:700; font-size:14px; }
+    .pay-row button.active { border-color:var(--ink); background:var(--ink); color:#fff; }
+    .check-row { display:flex; gap:8px; align-items:center; font-size:14px; margin-top:12px; }
+    .filters { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; align-items:center; }
+    .filters button { border:1.5px solid var(--line); background:#fff; border-radius:999px; padding:7px 13px; font-weight:700; font-size:14px; }
+    .filters button.active { background:var(--ink); color:#fff; border-color:var(--ink); }
+    .orders { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px; }
+    .ocard { background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:16px; display:flex; flex-direction:column; gap:8px; }
+    .ocard .top { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+    .ocard .top b { font-size:19px; }
+    .pill { display:inline-block; font-size:12px; font-weight:800; border-radius:999px; padding:3px 10px; background:#eef0f2; color:#444; margin-right:4px; }
+    .pill.new { background:#ffe3d6; color:#b32d00; }
+    .pill.preparing { background:#fff1c2; color:#7a5200; }
+    .pill.ready { background:#d8f3e2; color:#1b6b3d; }
+    .pill.paid { background:#e3f5ea; color:#1b6b3d; }
+    .pill.due { background:#fff4d6; color:#7a5200; }
+    .pill.back { background:#fde2e2; color:#b3261e; }
+    .ocard .who { font-size:14px; color:var(--muted); }
+    .ocard .who b { color:var(--ink); }
+    .ocard ul { margin:0; padding:0; list-style:none; font-size:14px; }
+    .ocard li { padding:3px 0; border-top:1px solid var(--line); }
+    .ocard li small { color:var(--muted); }
+    .ocard .row { display:flex; gap:6px; flex-wrap:wrap; }
+    .btn { flex:1; border:1.5px solid var(--line); background:#fff; border-radius:10px; padding:9px 8px; font-weight:700; font-size:14px; white-space:nowrap; }
+    .btn:hover { border-color:var(--ink); }
+    .btn.main { background:var(--primary); border-color:var(--primary); color:#fff; }
+    .btn.good { background:#1b6b3d; border-color:#1b6b3d; color:#fff; }
+    .btn.danger { color:#b3261e; }
+    .btn:disabled { opacity:.5; cursor:wait; }
+    @media (max-width:850px) { .layout { grid-template-columns:1fr; } .cart { position:static; } .details-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .details-grid .field:last-child { grid-column:span 2; } }
+    @media (max-width:520px) { header { padding:12px 16px; } main { padding:16px 12px 32px; } .toolbar { flex-direction:column; } .toolbar select { width:100%; } .details-grid { grid-template-columns:1fr; } .details-grid .field:last-child { grid-column:auto; } .menu-items { grid-template-columns:repeat(2,minmax(0,1fr)); } .item { padding:12px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo"><img src="/logo.svg" alt="" /> Rushly POS</div>
+    <nav class="tabs" id="tabs" aria-label="POS screens" hidden>
+      <button class="tab active" type="button" data-view="new">New order</button>
+      <button class="tab" type="button" data-view="orders">Open orders <span class="count" id="open-count" hidden></span></button>
+    </nav>
+    <div class="tools">
+      <a class="link" id="kitchen-link" href="/kitchen.html">Kitchen screen</a>
+      <a class="link" href="/tickets.html">Tickets</a>
+      <button class="link" id="signout" type="button">Sign out</button>
+    </div>
+  </header>
+  <main>
+    <form class="login" id="login" hidden>
+      <h1>Staff sign-in</h1>
+      <p class="empty">Sign in with the kitchen password to open the staff POS.</p>
+      <label for="pw">Password</label>
+      <input id="pw" type="password" autocomplete="current-password" required />
+      <p class="msg" id="login-msg" role="alert"></p>
+      <button class="go" type="submit">Sign in</button>
+    </form>
+    <p class="msg" id="msg" role="alert"></p>
+    <section id="app" hidden>
+      <div class="toolbar">
+        <label><span class="empty">Restaurant</span><select id="restaurant" aria-label="Choose restaurant"></select></label>
+        <input id="search" type="search" placeholder="Find a menu item" aria-label="Find a menu item" />
+      </div>
+      <section class="order-details" aria-labelledby="order-details-title">
+        <h1 id="order-details-title">Order details</h1>
+        <div class="details-grid">
+          <label class="field">Order type<select id="order-type"></select></label>
+          <label class="field">Customer name <span class="empty">(optional)</span><input id="customer-name" maxlength="60" placeholder="Walk-in" /></label>
+          <label class="field">Phone <span class="empty">(optional)</span><input id="customer-phone" type="tel" maxlength="25" /></label>
+          <label class="field" id="delivery-address-field" hidden>Delivery address<input id="delivery-address" maxlength="200" autocomplete="street-address" /></label>
+          <label class="field" id="table-number-field" hidden>Table number <span class="empty">(optional)</span><input id="table-number" maxlength="30" /></label>
+          <label class="field">Kitchen note <span class="empty">(optional)</span><textarea id="notes" maxlength="300" placeholder="Table number, allergies..."></textarea></label>
+        </div>
+      </section>
+      <div class="layout">
+        <div>
+          <nav class="categories" id="categories" aria-label="Menu categories"></nav>
+          <div id="items"></div>
+        </div>
+      <aside class="cart">
+        <h1>Current order</h1>
+        <div id="cart-lines"></div>
+        <p class="empty" id="cart-empty">Tap menu items to add them to the order.</p>
+        <div class="total"><span>Total</span><span id="total">$0.00</span></div>
+        <div class="field">Payment
+          <div class="pay-row" id="pay-row" role="group" aria-label="Payment">
+            <button type="button" data-pay="" class="active">Pay later</button>
+            <button type="button" data-pay="cash">Paid cash</button>
+            <button type="button" data-pay="card">Paid card</button>
+          </div>
+        </div>
+        <label class="check-row"><input type="checkbox" id="print-after" /> Print a ticket when sent</label>
+        <button class="go" id="send" type="button" disabled>Send to kitchen</button>
+        <p class="empty" id="payment-note">Payment is recorded as due at the counter.</p>
+      </aside>
+      </div>
+    </section>
+    <section id="orders-view" hidden>
+      <div class="filters" id="filters">
+        <button type="button" data-filter="open" class="active">Open</button>
+        <button type="button" data-filter="ready">Ready</button>
+        <button type="button" data-filter="unpaid">Not paid</button>
+        <button type="button" data-filter="today">All today</button>
+        <input id="order-search" type="search" placeholder="Order #, name or phone" aria-label="Find an order" style="flex:1;min-width:160px;border:1.5px solid var(--line);border-radius:10px;padding:9px 12px" />
+      </div>
+      <div class="orders" id="orders"></div>
+    </section>
+  </main>
+  <div class="modal-bg" id="options-modal" hidden>
+    <form class="modal" id="options-form">
+      <h2 id="options-title"></h2>
+      <div id="options-fields"></div>
+      <button class="go" type="submit">Add to order</button>
+      <button class="link" id="close-options" type="button">Cancel</button>
+    </form>
+  </div>
+  <script src="/staff.js"></script>
+  <script>
+    let pass = localStorage.getItem('rushly-kitchen-pass') || '';
+    let restaurants = [];
+    let selectedRestaurant = null;
+    let selectedCategory = 'All';
+    let cart = [];
+    let selectedItem = null;
+    let sending = false;
+    let paidWith = '';
+    let view = 'new';
+    let openOrders = [];
+    let ordersTimer = null;
+    let filter = 'open';
+    let lastOrdersKey = '';
+    const busyOrders = new Set();
+    const $ = s => document.querySelector(s);
+    const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+    const money = n => '$' + Number(n || 0).toFixed(2);
+    const authed = (url, opts = {}) => fetch(url, { ...opts, headers: { ...(opts.headers || {}), Authorization: 'Bearer ' + pass } });
+    const optionGroups = item => (item.options || []).map(g => typeof g === 'string' ? selectedRestaurant.optionSets?.[g] : g).filter(Boolean);
+
+    function showLogin(message = '') {
+      pass = '';
+      localStorage.removeItem('rushly-kitchen-pass');
+      $('#app').hidden = true;
+      $('#orders-view').hidden = true;
+      $('#tabs').hidden = true;
+      clearInterval(ordersTimer); ordersTimer = null;
+      $('#login').hidden = false;
+      $('#login-msg').textContent = message;
+      $('#pw').focus();
+    }
+
+    function showApp() {
+      $('#login').hidden = true;
+      $('#tabs').hidden = false;
+      showView(view);
+      loadRestaurants();
+      loadOrders();
+      if (!ordersTimer) ordersTimer = setInterval(loadOrders, 5000);
+    }
+
+    $('#login').addEventListener('submit', async e => {
+      e.preventDefault();
+      $('#login-msg').textContent = 'Signing in...';
+      try {
+        const res = await fetch('/api/kitchen/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: $('#pw').value })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Sign-in failed.');
+        pass = data.token;
+        localStorage.setItem('rushly-kitchen-pass', pass);
+        $('#pw').value = '';
+        showApp();
+      } catch (err) {
+        $('#login-msg').textContent = err.message || 'Cannot reach the server.';
+      }
+    });
+
+    $('#signout').addEventListener('click', () => showLogin('Signed out.'));
+
+    async function loadRestaurants() {
+      try {
+        const res = await fetch('/api/restaurants');
+        if (!res.ok) throw new Error('Could not load restaurants.');
+        restaurants = await res.json();
+        $('#restaurant').innerHTML = restaurants.map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
+        if (!restaurants.length) throw new Error('No restaurants are configured.');
+        const preferred = restaurants.find(r => r.name.trim().toLowerCase() === '2 kings pizza') || restaurants[0];
+        $('#restaurant').value = String(preferred.id);
+        selectRestaurant();
+      } catch (err) {
+        $('#msg').textContent = err.message || 'Cannot reach the server.';
+      }
+    }
+
+    function selectRestaurant() {
+      selectedRestaurant = restaurants.find(r => String(r.id) === $('#restaurant').value);
+      cart = [];
+      selectedCategory = 'All';
+      const availableTypes = selectedRestaurant?.orderTypes || [];
+      const types = ['pickup', 'delivery', 'eatIn'].filter(t => t === 'eatIn' || availableTypes.includes(t));
+      $('#order-type').innerHTML = types.map(t => `<option value="${t}">${{ pickup:'Pickup', delivery:'Delivery', eatIn:'Dine in' }[t]}</option>`).join('');
+      $('#kitchen-link').href = selectedRestaurant ? `/kitchen.html?restaurant=${encodeURIComponent(selectedRestaurant.id)}` : '/kitchen.html';
+      updateOrderFields();
+      $('#msg').textContent = '';
+      renderMenu();
+      renderCart();
+    }
+
+    function renderMenu() {
+      if (!selectedRestaurant) return;
+      const query = $('#search').value.trim().toLowerCase();
+      const categories = [...new Set(selectedRestaurant.menu.map(item => item.category || 'Menu'))];
+      const visible = selectedRestaurant.menu.filter(item =>
+        (selectedCategory === 'All' || (item.category || 'Menu') === selectedCategory)
+        && (!query || `${item.name} ${item.description || ''} ${item.category || ''}`.toLowerCase().includes(query)));
+      $('#categories').innerHTML = ['All', ...categories].map(category =>
+        `<button class="category ${selectedCategory === category ? 'active' : ''}" type="button" data-category="${esc(category)}">${esc(category)}</button>`
+      ).join('');
+      const groups = [...new Set(visible.map(item => item.category || 'Menu'))];
+      $('#items').innerHTML = groups.length ? groups.map(category => {
+        const items = visible.filter(item => (item.category || 'Menu') === category);
+        return `<section class="menu-section"><h2>${esc(category)}</h2><div class="menu-items">${items.map(item =>
+          `<button class="item" type="button" data-item="${item.id}"><b>${esc(item.name)}</b><span>${money(item.price)}${optionGroups(item).length ? ' · options' : ''}</span></button>`
+        ).join('')}</div></section>`;
+      }).join('') : '<p class="empty">No menu items match.</p>';
+    }
+
+    function updateOrderFields() {
+      const type = $('#order-type').value;
+      $('#delivery-address-field').hidden = type !== 'delivery';
+      $('#delivery-address').required = type === 'delivery';
+      $('#table-number-field').hidden = type !== 'eatIn';
+      $('#payment-note').textContent = paidWith ? `Recorded as paid by ${paidWith}.`
+        : type === 'delivery' ? 'The driver collects payment on delivery.'
+        : 'Payment is recorded as due at the counter.';
+    }
+
+    function priceWith(item, picks) {
+      const groups = optionGroups(item);
+      let price = item.price;
+      const labels = groups.map(() => []);
+      const chosen = [];
+      for (let g = 0; g < groups.length; g++) {
+        if (groups[g].type === 'count') continue;
+        const pick = picks[g];
+        const choice = pick === null || pick === undefined ? null : groups[g].choices[pick];
+        if (!choice) {
+          if (groups[g].optional && (pick === null || pick === undefined)) continue;
+          return null;
+        }
+        if (choice.price !== undefined) price = choice.price;
+        chosen.push(choice.name);
+        labels[g].push(choice.name);
+      }
+      for (let g = 0; g < groups.length; g++) {
+        const group = groups[g], pick = picks[g];
+        if (group.type !== 'count') {
+          const choice = Number.isInteger(pick) ? group.choices[pick] : null;
+          if (choice?.add) price += choice.add;
+          continue;
+        }
+        const counts = Array.isArray(pick) ? pick : [];
+        if (counts.some(n => !Number.isInteger(n) || n < 0 || n > (group.max ?? 10))) return null;
+        const total = counts.reduce((a, b) => a + b, 0);
+        let free = group.free || 0;
+        for (const name of chosen) if (group.freeIf?.[name] !== undefined) free = group.freeIf[name];
+        price += Math.max(0, total - free) * (group.each || 0);
+        counts.forEach((n, c) => { if (n > 0) labels[g].push(`${n} ${group.choices[c].name}`); });
+      }
+      return { price: Math.round(price * 100) / 100, labels: labels.flat() };
+    }
+
+    function openOptions(item) {
+      const groups = optionGroups(item);
+      if (!groups.length) return addItem(item, [], { price: item.price, labels: [] });
+      selectedItem = item;
+      $('#options-title').textContent = item.name;
+      $('#options-fields').innerHTML = groups.map((group, gi) => group.type === 'count'
+        ? `<fieldset><legend>${esc(group.name)}</legend>${group.choices.map((choice, ci) =>
+          `<label class="choice">${esc(choice.name)}<input type="number" name="g${gi}-${ci}" min="0" max="${group.max ?? 10}" value="0" /></label>`
+        ).join('')}</fieldset>`
+        : `<fieldset><legend>${esc(group.name)}${group.optional ? ' (optional)' : ''}</legend>
+          <select name="g${gi}" ${group.optional ? '' : 'required'}><option value="">${group.optional ? 'None' : 'Choose one'}</option>
+            ${group.choices.map((choice, ci) => `<option value="${ci}">${esc(choice.name)}${choice.price !== undefined ? ` · ${money(choice.price)}` : choice.add ? ` · +${money(choice.add)}` : ''}</option>`).join('')}
+          </select></fieldset>`
+      ).join('');
+      $('#options-modal').hidden = false;
+      $('#options-fields select')?.focus();
+    }
+
+    function addItem(item, picks, priced) {
+      const key = item.id + ':' + JSON.stringify(picks);
+      const line = cart.find(l => l.key === key);
+      if (line) line.quantity += 1;
+      else cart.push({ key, id: item.id, name: item.name, picks, options: priced.labels, price: priced.price, quantity: 1 });
+      renderCart();
+    }
+
+    $('#options-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const groups = optionGroups(selectedItem);
+      const form = new FormData(e.currentTarget);
+      const picks = groups.map((group, gi) => group.type === 'count'
+        ? group.choices.map((choice, ci) => Number(form.get(`g${gi}-${ci}`) || 0))
+        : form.get(`g${gi}`) === '' ? null : Number(form.get(`g${gi}`)));
+      const priced = priceWith(selectedItem, picks);
+      if (!priced) {
+        $('#options-fields select:invalid')[0]?.focus();
+        return;
+      }
+      addItem(selectedItem, picks, priced);
+      $('#options-modal').hidden = true;
+      selectedItem = null;
+    });
+
+    $('#close-options').addEventListener('click', () => {
+      $('#options-modal').hidden = true;
+      selectedItem = null;
+    });
+
+    function renderCart() {
+      const total = cart.reduce((sum, line) => sum + line.price * line.quantity, 0);
+      $('#cart-lines').innerHTML = cart.map(line => `<div class="cart-line">
+        <div><span class="line-name">${esc(line.name)}${line.options.length ? `<span class="line-options">${line.options.map(esc).join(' · ')}</span>` : ''}</span>
+          <div class="line-price">${money(line.price)} each</div></div>
+        <div class="qty"><button type="button" data-qty="-1" data-key="${esc(line.key)}" aria-label="Remove one ${esc(line.name)}">−</button>
+          <span>${line.quantity}</span><button type="button" data-qty="1" data-key="${esc(line.key)}" aria-label="Add one ${esc(line.name)}">+</button></div>
+      </div>`).join('');
+      $('#cart-empty').hidden = cart.length > 0;
+      $('#total').textContent = money(total);
+      $('#send').disabled = cart.length === 0 || sending;
+    }
+
+    $('#items').addEventListener('click', e => {
+      const button = e.target.closest('[data-item]');
+      if (!button) return;
+      const item = selectedRestaurant.menu.find(m => m.id === Number(button.dataset.item));
+      if (item) openOptions(item);
+    });
+
+    $('#categories').addEventListener('click', e => {
+      const button = e.target.closest('[data-category]');
+      if (!button) return;
+      selectedCategory = button.dataset.category;
+      renderMenu();
+    });
+
+    $('#cart-lines').addEventListener('click', e => {
+      const button = e.target.closest('[data-qty]');
+      if (!button) return;
+      const line = cart.find(l => l.key === button.dataset.key);
+      if (!line) return;
+      line.quantity += Number(button.dataset.qty);
+      if (line.quantity <= 0) cart = cart.filter(l => l !== line);
+      renderCart();
+    });
+
+    $('#restaurant').addEventListener('change', selectRestaurant);
+    $('#search').addEventListener('input', renderMenu);
+    $('#order-type').addEventListener('change', updateOrderFields);
+
+    $('#send').addEventListener('click', async () => {
+      if (!cart.length || sending) return;
+      const orderType = $('#order-type').value;
+      const address = $('#delivery-address').value.trim();
+      if (orderType === 'delivery' && !address) {
+        $('#msg').className = 'msg';
+        $('#msg').textContent = 'Please enter a delivery address.';
+        $('#delivery-address').focus();
+        return;
+      }
+      sending = true;
+      renderCart();
+      $('#msg').textContent = '';
+      try {
+        const res = await authed('/api/orders/pos', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            restaurantId: selectedRestaurant.id,
+            orderType,
+            customer: {
+              name: $('#customer-name').value.trim(),
+              phone: $('#customer-phone').value.trim(),
+              address,
+              tableNumber: $('#table-number').value.trim(),
+              notes: $('#notes').value.trim()
+            },
+            items: cart.map(line => ({ id: line.id, quantity: line.quantity, ...(line.picks.length ? { options: line.picks } : {}) })),
+            ...(paidWith ? { paidWith } : {})
+          })
+        });
+        const data = await res.json();
+        if (res.status === 401) {
+          sending = false;
+          renderCart();
+          return showLogin('Please sign in again.');
+        }
+        if (!res.ok) throw new Error(data.message || 'Could not send this order.');
+        $('#msg').className = 'success';
+        $('#msg').textContent = `Order #${data.order.id} sent to the kitchen · ${money(data.order.total)}`
+          + (data.order.payment?.status === 'paid' ? ` · paid ${data.order.payment.paidWith}` : ' · not paid yet');
+        if ($('#print-after').checked) RushlyStaff.print(data.order);
+        setPaid('');
+        loadOrders();
+        cart = [];
+        $('#customer-name').value = '';
+        $('#customer-phone').value = '';
+        $('#delivery-address').value = '';
+        $('#table-number').value = '';
+        $('#notes').value = '';
+      } catch (err) {
+        $('#msg').className = 'msg';
+        $('#msg').textContent = err.message || 'Cannot reach the server.';
+      }
+      sending = false;
+      renderCart();
+    });
+
+    $('#msg').addEventListener('click', () => { $('#msg').className = 'msg'; });
+
+    // ---- Payment taken when the order is entered ----
+    function setPaid(value) {
+      paidWith = value;
+      document.querySelectorAll('#pay-row button').forEach(b => b.classList.toggle('active', b.dataset.pay === value));
+      updateOrderFields();
+    }
+    $('#pay-row').addEventListener('click', e => { const b = e.target.closest('[data-pay]'); if (b) setPaid(b.dataset.pay); });
+    $('#print-after').checked = localStorage.getItem('rushly-pos-print') === '1';
+    $('#print-after').addEventListener('change', e => localStorage.setItem('rushly-pos-print', e.target.checked ? '1' : '0'));
+
+    // ---- Switching between "New order" and "Open orders" ----
+    function showView(next) {
+      view = next;
+      document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === view));
+      $('#app').hidden = view !== 'new';
+      $('#orders-view').hidden = view !== 'orders';
+      if (view === 'orders') { lastOrdersKey = ''; renderOrders(); }
+    }
+    $('#tabs').addEventListener('click', e => { const t = e.target.closest('[data-view]'); if (t) showView(t.dataset.view); });
+
+    // ---- Open orders: what the counter sees and does ----
+    const STATUS = { new:'New', preparing:'Preparing', ready:'Ready', completed:'Done', cancelled:'Cancelled' };
+    const TYPE = { delivery:'Delivery', pickup:'Pickup', eatIn:'Dine in' };
+    const DONE = { delivery:'Delivered', pickup:'Picked up', eatIn:'Served' };
+    const isToday = o => new Date(o.createdAt).toDateString() === new Date().toDateString();
+    const unpaid = o => o.payment?.method === 'counter' && o.payment.status === 'unpaid' && o.status !== 'cancelled';
+
+    async function loadOrders() {
+      try {
+        const res = await authed('/api/orders');
+        if (res.status === 401) return showLogin('Please sign in again.');
+        if (!res.ok) return;
+        openOrders = await res.json();
+        updateOpenCount();
+        if (view === 'orders') renderOrders();
+      } catch { /* try again in 5 seconds */ }
+    }
+
+    // The number on the "Open orders" tab: this restaurant's orders that aren't finished
+    function updateOpenCount() {
+      const open = openOrders.filter(o => ['new', 'preparing', 'ready'].includes(o.status)
+        && (!selectedRestaurant || o.restaurantId === selectedRestaurant.id)).length;
+      $('#open-count').textContent = open;
+      $('#open-count').hidden = !open;
+    }
+
+    function shownOrders() {
+      const q = $('#order-search').value.trim().toLowerCase().replace(/^#/, '');
+      const rid = selectedRestaurant ? selectedRestaurant.id : null;
+      return openOrders.filter(o => (rid === null || o.restaurantId === rid)
+        && (filter === 'open' ? ['new', 'preparing', 'ready'].includes(o.status)
+          : filter === 'ready' ? o.status === 'ready'
+          : filter === 'unpaid' ? unpaid(o)
+          : isToday(o))
+        && (!q || String(o.id) === q || `${o.customer?.name || ''} ${o.customer?.phone || ''}`.toLowerCase().includes(q)
+          || (o.customer?.phone || '').replace(/\D/g, '').includes(q.replace(/\D/g, '') || '~')))
+        .sort((a, b) => b.id - a.id);
+    }
+
+    function orderCard(o) {
+      const c = o.customer || {};
+      const off = busyOrders.has(o.id) ? 'disabled' : '';
+      const mins = Math.max(0, Math.round((Date.now() - new Date(o.createdAt)) / 60000));
+      const pay = o.payment?.status === 'paid' ? `<span class="pill paid">✓ Paid ${o.payment.method === 'online' ? 'online' : esc(o.payment.paidWith || '')}</span>`
+        : o.payment?.status === 'refunded' ? '<span class="pill">Refunded</span>'
+        : unpaid(o) ? `<span class="pill due">Due ${money(o.total)}</span>` : '';
+      const actions = [];
+      if (o.status === 'ready') actions.push(`<button class="btn good" data-o="status" data-status="completed" data-id="${o.id}" ${off}>${DONE[o.orderType] || 'Done'}</button>`);
+      if (unpaid(o)) actions.push(`<button class="btn main" data-o="paid" data-with="cash" data-id="${o.id}" ${off}>Paid cash</button><button class="btn main" data-o="paid" data-with="card" data-id="${o.id}" ${off}>Paid card</button>`);
+      const more = [`<button class="btn" data-o="print" data-id="${o.id}">Print ticket</button>`];
+      if (o.status === 'ready' || o.status === 'completed') more.push(`<button class="btn" data-o="sendback" data-id="${o.id}" ${off}>↩ Send back</button>`);
+      if (o.payment?.method === 'counter' && o.payment.status === 'paid' && o.status !== 'cancelled') more.push(`<button class="btn" data-o="unpaid" data-id="${o.id}" ${off}>Undo paid</button>`);
+      if (['new', 'preparing'].includes(o.status)) more.push(`<button class="btn danger" data-o="cancel" data-id="${o.id}" ${off}>Cancel</button>`);
+      return `<article class="ocard">
+        <div class="top"><b>#${o.id}</b><span class="empty">${mins < 1 ? 'just now' : mins < 60 ? mins + ' min ago' : new Date(o.createdAt).toLocaleTimeString([], { hour:'numeric', minute:'2-digit' })}</span></div>
+        <div><span class="pill ${o.status}">${STATUS[o.status] || esc(o.status)}</span><span class="pill">${TYPE[o.orderType] || esc(o.orderType)}</span>${pay}${o.sentBack && !['completed', 'cancelled'].includes(o.status) ? `<span class="pill back">↩ ${esc(o.sentBack.reason)}</span>` : ''}</div>
+        <div class="who"><b>${esc(c.name || 'Walk-in')}</b>${c.phone ? ' · ' + esc(c.phone) : ''}${c.tableNumber ? ' · Table ' + esc(c.tableNumber) : ''}${c.address ? '<br>' + esc(c.address) : ''}</div>
+        <ul>${(o.items || []).map(i => `<li>${i.quantity}× ${esc(i.name)}${i.options?.length ? ` <small>${i.options.map(esc).join(' · ')}</small>` : ''}</li>`).join('')}</ul>
+        ${c.notes ? `<div class="who">Note: ${esc(c.notes)}</div>` : ''}
+        <div class="top"><span class="empty">${o.source === 'pos' ? 'Counter order' : 'Online order'}</span><b>${money(o.total)}</b></div>
+        ${actions.length ? `<div class="row">${actions.join('')}</div>` : ''}
+        <div class="row">${more.join('')}</div>
+      </article>`;
+    }
+
+    function renderOrders() {
+      const list = shownOrders();
+      const key = JSON.stringify([list, [...busyOrders], filter, Math.floor(Date.now() / 60000)]);
+      if (key === lastOrdersKey) return;
+      lastOrdersKey = key;
+      $('#orders').innerHTML = list.length ? list.map(orderCard).join('')
+        : `<p class="empty">${filter === 'open' ? 'No open orders right now.' : 'No orders match.'}</p>`;
+    }
+
+    $('#filters').addEventListener('click', e => {
+      const b = e.target.closest('[data-filter]'); if (!b) return;
+      filter = b.dataset.filter;
+      document.querySelectorAll('#filters [data-filter]').forEach(x => x.classList.toggle('active', x === b));
+      lastOrdersKey = ''; renderOrders();
+    });
+    $('#order-search').addEventListener('input', () => { lastOrdersKey = ''; renderOrders(); });
+    $('#restaurant').addEventListener('change', () => { lastOrdersKey = ''; updateOpenCount(); renderOrders(); });
+
+    async function orderAction(id, url, method, body, done) {
+      busyOrders.add(id); lastOrdersKey = ''; renderOrders();
+      try {
+        const res = await authed(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        if (res.status === 401) { busyOrders.delete(id); return showLogin('Please sign in again.'); }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || 'Could not update order #' + id + '.');
+        $('#msg').className = 'success';
+        $('#msg').textContent = done;
+      } catch (err) {
+        $('#msg').className = 'msg';
+        $('#msg').textContent = err.message || 'Cannot reach the server.';
+      }
+      busyOrders.delete(id);
+      await loadOrders();
+      lastOrdersKey = ''; renderOrders();
+    }
+
+    $('#orders').addEventListener('click', async e => {
+      const b = e.target.closest('[data-o]'); if (!b) return;
+      const id = Number(b.dataset.id);
+      const o = openOrders.find(x => x.id === id); if (!o) return;
+      const act = b.dataset.o;
+      if (act === 'print') return RushlyStaff.print(o);
+      if (act === 'paid') return orderAction(id, `/api/orders/${id}/payment`, 'POST', { status: 'paid', paidWith: b.dataset.with }, `Order #${id} paid by ${b.dataset.with}.`);
+      if (act === 'unpaid') return orderAction(id, `/api/orders/${id}/payment`, 'POST', { status: 'unpaid' }, `Order #${id} marked not paid.`);
+      if (act === 'status') return orderAction(id, `/api/orders/${id}`, 'PATCH', { status: b.dataset.status }, `Order #${id}: ${DONE[o.orderType] || 'done'}.`);
+      if (act === 'sendback') {
+        const reason = await RushlyStaff.askReason(o);
+        if (reason) orderAction(id, `/api/orders/${id}`, 'PATCH', { status: 'preparing', reason }, `Order #${id} sent back to the kitchen: ${reason}.`);
+        return;
+      }
+      if (act === 'cancel') {
+        const paidHere = o.payment?.method === 'counter' && o.payment.status === 'paid';
+        const ok = confirm(`Cancel order #${id}?`
+          + (o.payment?.method === 'online' && o.payment.status === 'paid' ? ' The card payment will be refunded.' : '')
+          + (paidHere ? ` They paid ${money(o.total)} in person, so give it back.` : ''));
+        if (ok) orderAction(id, `/api/orders/${id}`, 'PATCH', { status: 'cancelled' }, `Order #${id} cancelled.`);
+      }
+    });
+
+    if (pass) showApp(); else showLogin();
+  </script>
+</body>
+</html>
