@@ -1,0 +1,77 @@
+<!-- Rushly ticket preview: what printed kitchen tickets look like, using made-up sample orders -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rushly Tickets</title>
+  <link rel="icon" href="/logo.svg" type="image/svg+xml" />
+  <style>
+    :root { --primary:#ff3d00; --bg:#f6f6f8; --ink:#1a1a1f; --muted:#666; --line:#e8e8ec; }
+    * { box-sizing:border-box; }
+    body { font-family:-apple-system,Arial,sans-serif; background:var(--bg); color:var(--ink); margin:0; }
+    header { background:#fff; border-bottom:1px solid var(--line); padding:12px 24px; display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; }
+    .logo { display:flex; align-items:center; gap:10px; font-weight:800; font-size:22px; color:var(--primary); }
+    .logo img { width:34px; height:34px; }
+    .tools { display:flex; gap:16px; }
+    .tools a { color:var(--muted); font-size:14px; }
+    main { max-width:1100px; margin:0 auto; padding:24px 18px 60px; }
+    h1 { font-size:24px; margin:0 0 6px; }
+    .lead { color:var(--muted); max-width:720px; line-height:1.5; }
+    .samples { display:flex; gap:24px; flex-wrap:wrap; align-items:flex-start; margin-top:22px; }
+    .sample { display:flex; flex-direction:column; gap:10px; align-items:center; }
+    .sample h2 { font-size:15px; margin:0; }
+    .paper { box-shadow:0 2px 12px #0002; border-radius:2px; }
+    button { font:inherit; cursor:pointer; border:0; border-radius:10px; background:var(--primary); color:#fff; padding:11px 18px; font-weight:700; }
+    button:focus-visible { outline:3px solid #ffb300; outline-offset:2px; }
+    .tips { background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px 22px; margin-top:28px; line-height:1.55; }
+    .tips h2 { font-size:18px; margin:0 0 8px; }
+    .tips li { margin-bottom:6px; }
+    code { background:#f0f0f3; padding:1px 6px; border-radius:6px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo"><img src="/logo.svg" alt="" /> Rushly Tickets</div>
+    <div class="tools"><a href="/kitchen.html">Kitchen screen</a><a href="/pos.html">Staff POS</a></div>
+  </header>
+  <main>
+    <h1>Kitchen ticket preview</h1>
+    <p class="lead">These are sample orders, not real ones. Real tickets look the same and print from the kitchen screen (the <b>Print</b> button on each order, or <b>Auto-print</b> for every new order) and from the POS. They are sized for an 80&nbsp;mm receipt printer, the most common kind.</p>
+    <p><button type="button" id="print-all">Print these samples</button></p>
+    <div class="samples" id="samples"></div>
+
+    <section class="tips">
+      <h2>Setting up a ticket printer</h2>
+      <ol>
+        <li>Get an 80&nbsp;mm thermal receipt printer that connects by USB, Wi-Fi or Ethernet (Epson TM-m30, Star TSP143 and similar). Install it on the computer or tablet that runs the kitchen screen, like any printer.</li>
+        <li>Press <b>Print</b> on an order. In the print window choose the receipt printer, set margins to <b>None</b>, and turn off headers and footers.</li>
+        <li>To print new orders with no click at all, start Chrome with <code>--kiosk-printing</code> and make the receipt printer the default. Then tick <b>Auto-print</b> on the kitchen screen.</li>
+      </ol>
+      <p>A screen alone is enough to run the kitchen, so a printer is optional. Many places use both: the screen for cooks and a ticket that goes in the bag or to the table.</p>
+    </section>
+  </main>
+
+  <script src="/staff.js"></script>
+  <script>
+    const ago = min => new Date(Date.now() - min * 60000).toISOString();
+    const SAMPLES = [
+      { title:'Pickup, paid at the counter', order:{ id:127, restaurantName:'Your Restaurant', orderType:'pickup', source:'pos', createdAt:ago(3), total:31.48, status:'new',
+        payment:{ method:'counter', status:'paid', paidWith:'cash' },
+        customer:{ name:'Maria', phone:'570-555-0142', notes:'Extra crispy fries' },
+        items:[ { name:'Large Cheese Pizza', quantity:1, options:['Large 16"', 'Half pepperoni'] }, { name:'Chicken Wings', quantity:1, options:['12 wings', 'Hot Honey', '1 Ranch'] }, { name:'2 Liter Soda', quantity:1, options:['Pepsi'] } ] } },
+      { title:'Delivery, ordered online', order:{ id:128, restaurantName:'Your Restaurant', orderType:'delivery', source:'web', createdAt:ago(1), total:42.97, status:'new',
+        payment:{ method:'online', status:'paid' },
+        customer:{ name:'James Carter', phone:'570-555-0199', address:'14 Main St, Apt 2', notes:'No onions. Ring the side door.' },
+        items:[ { name:'Cheesesteak', quantity:2, options:['No onions', 'Add mushrooms'] }, { name:'Garden Salad', quantity:1, options:['Ranch'] } ] } },
+      { title:'Dine-in, sent back', order:{ id:129, restaurantName:'Your Restaurant', orderType:'eatIn', source:'pos', createdAt:ago(14), total:17.50, status:'preparing',
+        payment:{ method:'counter', status:'unpaid' }, sentBack:{ reason:'Wrong item' },
+        customer:{ name:'Walk-in', phone:'', tableNumber:'6' },
+        items:[ { name:'Chicken Parm Sub', quantity:1, options:['Toasted'] }, { name:'Fries', quantity:1 } ] } }
+    ];
+    document.getElementById('samples').innerHTML = SAMPLES.map(s =>
+      `<div class="sample"><h2>${RushlyStaff.esc(s.title)}</h2><div class="paper">${RushlyStaff.ticket(s.order)}</div></div>`).join('');
+    document.getElementById('print-all').addEventListener('click', () => RushlyStaff.print(SAMPLES.map(s => s.order)));
+  </script>
+</body>
+</html>
