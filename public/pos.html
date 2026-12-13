@@ -100,6 +100,24 @@
     .btn.good { background:#1b6b3d; border-color:#1b6b3d; color:#fff; }
     .btn.danger { color:#b3261e; }
     .btn:disabled { opacity:.5; cursor:wait; }
+    .sales-head { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:16px; }
+    .sales-head h1 { font-size:22px; margin:0 auto 0 0; }
+    .sales-head input { border:1.5px solid var(--line); border-radius:10px; padding:9px 12px; background:#fff; }
+    .tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:12px; margin-bottom:18px; }
+    .tile { background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:14px 16px; }
+    .tile span { display:block; color:var(--muted); font-size:13px; font-weight:700; }
+    .tile b { display:block; font-size:24px; margin-top:4px; font-variant-numeric:tabular-nums; }
+    .tile small { color:var(--muted); }
+    .tile.big { background:var(--ink); color:#fff; border-color:var(--ink); }
+    .tile.big span, .tile.big small { color:#c9cdd6; }
+    .report { background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; margin-bottom:16px; }
+    .report h2 { font-size:17px; margin:0 0 8px; }
+    .report table { width:100%; border-collapse:collapse; font-size:14px; }
+    .report td, .report th { padding:7px 4px; border-top:1px solid var(--line); text-align:left; }
+    .report th { color:var(--muted); font-weight:700; border-top:0; }
+    .report td.n, .report th.n { text-align:right; font-variant-numeric:tabular-nums; }
+    .two { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    @media (max-width:850px) { .two { grid-template-columns:1fr; } }
     @media (max-width:850px) { .layout { grid-template-columns:1fr; } .cart { position:static; } .details-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .details-grid .field:last-child { grid-column:span 2; } }
     @media (max-width:520px) { header { padding:12px 16px; } main { padding:16px 12px 32px; } .toolbar { flex-direction:column; } .toolbar select { width:100%; } .details-grid { grid-template-columns:1fr; } .details-grid .field:last-child { grid-column:auto; } .menu-items { grid-template-columns:repeat(2,minmax(0,1fr)); } .item { padding:12px; } }
   </style>
@@ -110,6 +128,7 @@
     <nav class="tabs" id="tabs" aria-label="POS screens" hidden>
       <button class="tab active" type="button" data-view="new">New order</button>
       <button class="tab" type="button" data-view="orders">Open orders <span class="count" id="open-count" hidden></span></button>
+      <button class="tab" type="button" data-view="sales">Sales</button>
     </nav>
     <div class="tools">
       <a class="link" id="kitchen-link" href="/kitchen.html">Kitchen screen</a>
@@ -176,6 +195,14 @@
       </div>
       <div class="orders" id="orders"></div>
     </section>
+    <section id="sales-view" hidden>
+      <div class="sales-head">
+        <h1 id="sales-title">Sales</h1>
+        <label class="empty">Day <input type="date" id="sales-day" /></label>
+        <button class="btn" type="button" id="sales-print" style="flex:none">Print summary</button>
+      </div>
+      <div id="sales"></div>
+    </section>
   </main>
   <div class="modal-bg" id="options-modal" hidden>
     <form class="modal" id="options-form">
@@ -212,6 +239,7 @@
       localStorage.removeItem('rushly-kitchen-pass');
       $('#app').hidden = true;
       $('#orders-view').hidden = true;
+      $('#sales-view').hidden = true;
       $('#tabs').hidden = true;
       clearInterval(ordersTimer); ordersTimer = null;
       $('#login').hidden = false;
@@ -508,7 +536,9 @@
       document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === view));
       $('#app').hidden = view !== 'new';
       $('#orders-view').hidden = view !== 'orders';
+      $('#sales-view').hidden = view !== 'sales';
       if (view === 'orders') { lastOrdersKey = ''; renderOrders(); }
+      if (view === 'sales') renderSales();
     }
     $('#tabs').addEventListener('click', e => { const t = e.target.closest('[data-view]'); if (t) showView(t.dataset.view); });
 
@@ -527,6 +557,7 @@
         openOrders = await res.json();
         updateOpenCount();
         if (view === 'orders') renderOrders();
+        if (view === 'sales') renderSales();
       } catch { /* try again in 5 seconds */ }
     }
 
@@ -634,6 +665,88 @@
           + (paidHere ? ` They paid ${money(o.total)} in person, so give it back.` : ''));
         if (ok) orderAction(id, `/api/orders/${id}`, 'PATCH', { status: 'cancelled' }, `Order #${id} cancelled.`);
       }
+    });
+
+    // ---- Sales: one day's totals for closing out the register ----
+    const dayKey = d => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+    $('#sales-day').value = dayKey(Date.now());
+    let lastSalesKey = '';
+    function salesFor(day) {
+      const rid = selectedRestaurant ? selectedRestaurant.id : null;
+      const list = openOrders.filter(o => dayKey(o.createdAt) === day && (rid === null || o.restaurantId === rid));
+      const kept = list.filter(o => o.status !== 'cancelled');
+      const sum = arr => Math.round(arr.reduce((n, o) => n + (o.total || 0), 0) * 100) / 100;
+      const paid = kept.filter(o => o.payment?.status === 'paid');
+      const by = { cash: paid.filter(o => o.payment.method === 'counter' && o.payment.paidWith === 'cash'),
+                   card: paid.filter(o => o.payment.method === 'counter' && o.payment.paidWith === 'card'),
+                   online: paid.filter(o => o.payment.method === 'online') };
+      const due = kept.filter(o => o.payment?.status === 'unpaid');
+      const cancelled = list.filter(o => o.status === 'cancelled');
+      const types = {};
+      for (const o of kept) { types[o.orderType] = types[o.orderType] || []; types[o.orderType].push(o); }
+      const items = new Map();
+      for (const o of kept) for (const i of o.items || []) {
+        const e = items.get(i.name) || { name: i.name, qty: 0, money: 0 };
+        e.qty += i.quantity || 1; e.money += (i.price || 0) * (i.quantity || 1);
+        items.set(i.name, e);
+      }
+      const hours = new Map();
+      for (const o of kept) { const h = new Date(o.createdAt).getHours(); hours.set(h, (hours.get(h) || 0) + 1); }
+      return { list, kept, sales: sum(kept), by: { cash: sum(by.cash), card: sum(by.card), online: sum(by.online) }, counts: { cash: by.cash.length, card: by.card.length, online: by.online.length },
+        due: sum(due), dueCount: due.length, cancelled: cancelled.length, cancelledMoney: sum(cancelled),
+        types: Object.entries(types).map(([t, arr]) => [t, arr.length, sum(arr)]),
+        items: [...items.values()].sort((a, b) => b.qty - a.qty).slice(0, 10),
+        hours: [...hours.entries()].sort((a, b) => a[0] - b[0]) };
+    }
+    function renderSales() {
+      const day = $('#sales-day').value || dayKey(Date.now());
+      const r = salesFor(day);
+      const key = JSON.stringify([day, r, selectedRestaurant?.id]);
+      if (key === lastSalesKey) return;
+      lastSalesKey = key;
+      const label = new Date(day + 'T12:00').toLocaleDateString([], { weekday:'long', month:'long', day:'numeric' });
+      $('#sales-title').textContent = `Sales · ${label}`;
+      const hourName = h => new Date(2000, 0, 1, h).toLocaleTimeString([], { hour:'numeric' });
+      if (!r.list.length) { $('#sales').innerHTML = '<p class="empty">No orders on this day.</p>'; return; }
+      $('#sales').innerHTML = `
+        <div class="tiles">
+          <div class="tile big"><span>Total sales</span><b>${money(r.sales)}</b><small>${r.kept.length} order${r.kept.length === 1 ? '' : 's'}${r.kept.length ? ' · average ' + money(r.sales / r.kept.length) : ''}</small></div>
+          <div class="tile"><span>Cash in the drawer</span><b>${money(r.by.cash)}</b><small>${r.counts.cash} order${r.counts.cash === 1 ? '' : 's'}</small></div>
+          <div class="tile"><span>Card at the counter</span><b>${money(r.by.card)}</b><small>${r.counts.card} order${r.counts.card === 1 ? '' : 's'}</small></div>
+          <div class="tile"><span>Paid online</span><b>${money(r.by.online)}</b><small>${r.counts.online} order${r.counts.online === 1 ? '' : 's'}</small></div>
+          <div class="tile"><span>Not paid yet</span><b>${money(r.due)}</b><small>${r.dueCount} order${r.dueCount === 1 ? '' : 's'}${r.dueCount ? ' · see "Not paid" in Open orders' : ''}</small></div>
+          <div class="tile"><span>Cancelled</span><b>${r.cancelled}</b><small>${money(r.cancelledMoney)} not counted</small></div>
+        </div>
+        <div class="two">
+          <div class="report"><h2>Best sellers</h2><table><tr><th>Item</th><th class="n">Sold</th><th class="n">Sales</th></tr>
+            ${r.items.map(i => `<tr><td>${esc(i.name)}</td><td class="n">${i.qty}</td><td class="n">${money(i.money)}</td></tr>`).join('')}</table></div>
+          <div>
+            <div class="report"><h2>By order type</h2><table><tr><th>Type</th><th class="n">Orders</th><th class="n">Sales</th></tr>
+              ${r.types.map(([t, n, m]) => `<tr><td>${TYPE[t] || esc(t)}</td><td class="n">${n}</td><td class="n">${money(m)}</td></tr>`).join('')}</table></div>
+            <div class="report"><h2>Busiest hours</h2><table><tr><th>Hour</th><th class="n">Orders</th></tr>
+              ${r.hours.map(([h, n]) => `<tr><td>${hourName(h)}</td><td class="n">${n}</td></tr>`).join('')}</table></div>
+          </div>
+        </div>`;
+    }
+    $('#sales-day').addEventListener('change', () => { lastSalesKey = ''; renderSales(); });
+    $('#restaurant').addEventListener('change', () => { lastSalesKey = ''; if (view === 'sales') renderSales(); });
+    // A printed end-of-day slip on the receipt printer
+    $('#sales-print').addEventListener('click', () => {
+      const day = $('#sales-day').value || dayKey(Date.now());
+      const r = salesFor(day);
+      let area = document.getElementById('tk-print');
+      if (!area) { area = document.createElement('div'); area.id = 'tk-print'; document.body.appendChild(area); }
+      const row = (a, b) => `<div class="tk-line tk-total"><span>${a}</span><span>${b}</span></div>`;
+      area.innerHTML = `<article class="tk">
+        <div class="tk-rest">${esc(selectedRestaurant?.name || '')}</div>
+        <div class="tk-big">END OF DAY</div>
+        <div class="tk-small" style="text-align:center">${new Date(day + 'T12:00').toDateString()} · printed ${new Date().toLocaleTimeString([], { hour:'numeric', minute:'2-digit' })}</div><hr>
+        ${row('Orders', r.kept.length)}${row('TOTAL SALES', money(r.sales))}<hr>
+        ${row('Cash', money(r.by.cash))}${row('Card (counter)', money(r.by.card))}${row('Online', money(r.by.online))}${row('Not paid yet', money(r.due))}<hr>
+        ${row('Cancelled', `${r.cancelled} (${money(r.cancelledMoney)})`)}<hr>
+        ${r.items.map(i => `<div class="tk-line"><b class="tk-qty">${i.qty}</b><span>${esc(i.name)}</span></div>`).join('')}
+      </article>`;
+      window.print();
     });
 
     if (pass) showApp(); else showLogin();
