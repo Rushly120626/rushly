@@ -18,7 +18,7 @@
     .tools { display:flex; align-items:center; gap:16px; }
     .link { background:none; border:0; color:var(--muted); font-size:14px; text-decoration:underline; padding:0; }
     main { max-width:1280px; margin:0 auto; padding:22px 18px 48px; }
-    .layout { display:grid; grid-template-columns:minmax(0,1fr) 370px; gap:22px; align-items:start; }
+    .layout { display:grid; grid-template-columns:190px minmax(0,1fr) 350px; gap:18px; align-items:start; }
     .toolbar { display:flex; gap:10px; margin-bottom:14px; }
     .toolbar select, .toolbar input, .field input, .field select, .field textarea { border:1.5px solid var(--line); border-radius:10px; padding:11px 12px; background:#fff; }
     .toolbar select { min-width:190px; }
@@ -27,16 +27,27 @@
     .order-details h1 { font-size:20px; margin:0 0 8px; }
     .details-grid { display:grid; grid-template-columns:1fr 1fr 1fr 2fr; gap:0 14px; align-items:start; }
     .details-grid .field { margin-top:8px; }
-    .categories { display:flex; gap:8px; overflow-x:auto; padding:2px 0 12px; margin-bottom:4px; scrollbar-width:thin; }
-    .category { flex:none; border:1.5px solid var(--line); background:#fff; border-radius:999px; padding:7px 13px; font-size:14px; font-weight:700; white-space:nowrap; }
-    .category.active { background:var(--ink); color:#fff; border-color:var(--ink); }
+    .categories { position:sticky; top:16px; max-height:calc(100vh - 32px); overflow-y:auto; background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:8px; display:flex; flex-direction:column; gap:2px; scrollbar-width:thin; }
+    .categories .cat-title { font-size:12px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); padding:6px 10px 4px; }
+    .category { display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%; border:0; background:none; border-radius:10px; padding:10px 10px; font-size:14px; font-weight:700; text-align:left; color:var(--ink); }
+    .category:hover { background:var(--bg); }
+    .category .dot { width:10px; height:10px; border-radius:3px; flex:none; background:var(--c); }
+    .category .label { display:flex; align-items:center; gap:9px; }
+    .category small { color:var(--muted); font-weight:600; font-size:12px; }
+    .category .in-cart { background:var(--primary); color:#fff; border-radius:999px; padding:0 7px; font-size:12px; line-height:19px; }
+    .category.active { background:var(--ink); color:#fff; }
+    .category.active small { color:#c9cdd6; }
     .menu-section { margin-bottom:22px; }
-    .menu-section h2 { font-size:18px; margin:8px 0 10px; }
-    .menu-items { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:12px; }
-    .item { min-height:104px; background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:15px; text-align:left; color:var(--ink); }
-    .item:hover { border-color:var(--primary); }
-    .item b { display:block; font-size:16px; margin-bottom:7px; }
-    .item span { color:var(--muted); font-size:14px; }
+    .menu-section h2 { font-size:20px; margin:2px 0 12px; display:flex; align-items:baseline; gap:10px; }
+    .menu-section h2 small { color:var(--muted); font-size:14px; font-weight:600; }
+    .menu-items { display:grid; grid-template-columns:repeat(auto-fill,minmax(165px,1fr)); gap:10px; }
+    .item { position:relative; min-height:88px; background:#fff; border:1px solid var(--line); border-left:5px solid var(--c, var(--primary)); border-radius:12px; padding:12px 14px; text-align:left; color:var(--ink); display:flex; flex-direction:column; justify-content:space-between; gap:8px; }
+    .item:hover { border-color:var(--primary); background:#fffaf7; }
+    .item:active { transform:scale(.98); }
+    .item b { display:block; font-size:15px; line-height:1.25; padding-right:22px; }
+    .item span { color:var(--muted); font-size:13px; }
+    .item .item-cat { font-size:11px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:var(--c); margin-bottom:-4px; }
+    .item .badge { position:absolute; top:8px; right:8px; min-width:22px; height:22px; border-radius:999px; background:var(--primary); color:#fff; font-size:12px; font-weight:800; display:grid; place-items:center; padding:0 6px; }
     .cart { position:sticky; top:16px; background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:18px; }
     .cart h1 { font-size:22px; margin:0 0 14px; }
     .cart-line { display:flex; justify-content:space-between; gap:10px; padding:12px 0; border-top:1px solid var(--line); }
@@ -118,6 +129,13 @@
     .report td.n, .report th.n { text-align:right; font-variant-numeric:tabular-nums; }
     .two { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
     @media (max-width:850px) { .two { grid-template-columns:1fr; } }
+    @media (max-width:1100px) {
+      .layout { grid-template-columns:minmax(0,1fr) 330px; }
+      .categories { grid-column:1 / -1; position:static; max-height:none; flex-direction:row; flex-wrap:wrap; gap:6px; }
+      .categories .cat-title { display:none; }
+      .category { width:auto; border:1.5px solid var(--line); border-radius:999px; padding:7px 12px; }
+      .category.active { border-color:var(--ink); }
+    }
     @media (max-width:850px) { .layout { grid-template-columns:1fr; } .cart { position:static; } .details-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .details-grid .field:last-child { grid-column:span 2; } }
     @media (max-width:520px) { header { padding:12px 16px; } main { padding:16px 12px 32px; } .toolbar { flex-direction:column; } .toolbar select { width:100%; } .details-grid { grid-template-columns:1fr; } .details-grid .field:last-child { grid-column:auto; } .menu-items { grid-template-columns:repeat(2,minmax(0,1fr)); } .item { padding:12px; } }
   </style>
@@ -163,10 +181,8 @@
         </div>
       </section>
       <div class="layout">
-        <div>
-          <nav class="categories" id="categories" aria-label="Menu categories"></nav>
-          <div id="items"></div>
-        </div>
+        <nav class="categories" id="categories" aria-label="Menu categories"></nav>
+        <div id="items"></div>
       <aside class="cart">
         <h1>Current order</h1>
         <div id="cart-lines"></div>
@@ -217,7 +233,7 @@
     let pass = localStorage.getItem('rushly-kitchen-pass') || '';
     let restaurants = [];
     let selectedRestaurant = null;
-    let selectedCategory = 'All';
+    let selectedCategory = '';
     let cart = [];
     let selectedItem = null;
     let sending = false;
@@ -296,7 +312,8 @@
     function selectRestaurant() {
       selectedRestaurant = restaurants.find(r => String(r.id) === $('#restaurant').value);
       cart = [];
-      selectedCategory = 'All';
+      selectedCategory = selectedRestaurant?.menu[0]?.category || 'Menu';   // open on the first category
+      $('#search').value = '';
       const availableTypes = selectedRestaurant?.orderTypes || [];
       const types = ['pickup', 'delivery', 'eatIn'].filter(t => t === 'eatIn' || availableTypes.includes(t));
       $('#order-type').innerHTML = types.map(t => `<option value="${t}">${{ pickup:'Pickup', delivery:'Delivery', eatIn:'Dine in' }[t]}</option>`).join('');
@@ -307,23 +324,36 @@
       renderCart();
     }
 
+    // Left: the menu's categories. Middle: the chosen category's items, or search results from the whole menu.
+    const catOf = item => item.category || 'Menu';
+    // Each category gets its own color, so staff can tell them apart at a glance
+    const COLORS = ['#e4572e', '#2e86de', '#17a589', '#9b59b6', '#f0a202', '#c0392b', '#16a085', '#d35400', '#2c3e50', '#8e44ad', '#27ae60', '#b7950b'];
+    const colorOf = (categories, c) => COLORS[Math.max(0, categories.indexOf(c)) % COLORS.length];
     function renderMenu() {
       if (!selectedRestaurant) return;
       const query = $('#search').value.trim().toLowerCase();
-      const categories = [...new Set(selectedRestaurant.menu.map(item => item.category || 'Menu'))];
-      const visible = selectedRestaurant.menu.filter(item =>
-        (selectedCategory === 'All' || (item.category || 'Menu') === selectedCategory)
-        && (!query || `${item.name} ${item.description || ''} ${item.category || ''}`.toLowerCase().includes(query)));
-      $('#categories').innerHTML = ['All', ...categories].map(category =>
-        `<button class="category ${selectedCategory === category ? 'active' : ''}" type="button" data-category="${esc(category)}">${esc(category)}</button>`
-      ).join('');
-      const groups = [...new Set(visible.map(item => item.category || 'Menu'))];
-      $('#items').innerHTML = groups.length ? groups.map(category => {
-        const items = visible.filter(item => (item.category || 'Menu') === category);
-        return `<section class="menu-section"><h2>${esc(category)}</h2><div class="menu-items">${items.map(item =>
-          `<button class="item" type="button" data-item="${item.id}"><b>${esc(item.name)}</b><span>${money(item.price)}${optionGroups(item).length ? ' · options' : ''}</span></button>`
-        ).join('')}</div></section>`;
-      }).join('') : '<p class="empty">No menu items match.</p>';
+      const menu = selectedRestaurant.menu;
+      const categories = [...new Set(menu.map(catOf))];
+      if (!categories.includes(selectedCategory)) selectedCategory = categories[0];
+      const inCart = id => cart.filter(l => l.id === id).reduce((n, l) => n + l.quantity, 0);
+      const catCount = c => cart.filter(l => catOf(menu.find(m => m.id === l.id) || {}) === c).reduce((n, l) => n + l.quantity, 0);
+      $('#categories').innerHTML = `<div class="cat-title">Menu</div>` + categories.map(c => {
+        const n = catCount(c);
+        return `<button class="category ${!query && selectedCategory === c ? 'active' : ''}" type="button" data-category="${esc(c)}" style="--c:${colorOf(categories, c)}" ${!query && selectedCategory === c ? 'aria-current="true"' : ''}>
+          <span class="label"><span class="dot"></span>${esc(c)}</span>${n ? `<span class="in-cart" aria-label="${n} in order">${n}</span>` : `<small>${menu.filter(m => catOf(m) === c).length}</small>`}</button>`;
+      }).join('');
+      const tile = (item, showCat) => {
+        const n = inCart(item.id);
+        return `<button class="item" type="button" data-item="${item.id}" style="--c:${colorOf(categories, catOf(item))}">${showCat ? `<small class="item-cat">${esc(catOf(item))}</small>` : ''}<b>${esc(item.name)}</b><span>${money(item.price)}${optionGroups(item).length ? ' · options' : ''}</span>${n ? `<span class="badge" aria-label="${n} in order">${n}</span>` : ''}</button>`;
+      };
+      const section = (title, items, showCat) => `<section class="menu-section"><h2>${esc(title)} <small>${items.length} item${items.length === 1 ? '' : 's'}</small></h2><div class="menu-items">${items.map(i => tile(i, showCat)).join('')}</div></section>`;
+      if (query) {
+        const found = menu.filter(item => `${item.name} ${item.description || ''} ${catOf(item)}`.toLowerCase().includes(query));
+        $('#items').innerHTML = found.length ? section(`Results for "${query}"`, found, true)
+          : `<p class="empty">No menu items match "${esc(query)}".</p>`;
+      } else {
+        $('#items').innerHTML = section(selectedCategory, menu.filter(i => catOf(i) === selectedCategory));
+      }
     }
 
     function updateOrderFields() {
@@ -430,6 +460,7 @@
       $('#cart-empty').hidden = cart.length > 0;
       $('#total').textContent = money(total);
       $('#send').disabled = cart.length === 0 || sending;
+      renderMenu();   // update the "in order" counts on items and categories
     }
 
     $('#items').addEventListener('click', e => {
@@ -443,7 +474,9 @@
       const button = e.target.closest('[data-category]');
       if (!button) return;
       selectedCategory = button.dataset.category;
+      $('#search').value = '';
       renderMenu();
+      if (innerWidth <= 1100) $('#items').scrollIntoView({ block:'start', behavior:'smooth' });
     });
 
     $('#cart-lines').addEventListener('click', e => {
