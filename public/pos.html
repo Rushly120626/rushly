@@ -70,12 +70,42 @@
     .login h1 { margin:0 0 6px; font-size:22px; }
     .login input { display:block; width:100%; margin:14px 0 4px; padding:11px 12px; border:1.5px solid var(--line); border-radius:10px; }
     .modal-bg { position:fixed; inset:0; z-index:10; background:#0008; display:grid; place-items:center; padding:16px; }
-    .modal { width:min(480px,100%); max-height:90vh; overflow:auto; background:#fff; border-radius:16px; padding:20px; }
-    .modal h2 { margin:0; }
-    .modal fieldset { border:0; border-top:1px solid var(--line); margin:16px 0 0; padding:12px 0 0; }
-    .modal legend { font-weight:700; padding:0 8px 0 0; }
-    .choice { display:flex; justify-content:space-between; gap:10px; padding:8px 0; }
-    .choice input[type="number"] { width:74px; }
+    .modal { width:min(560px,100%); max-height:92vh; display:flex; flex-direction:column; background:#fff; border-radius:18px; overflow:hidden; }
+    .modal-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding:18px 20px 14px; border-bottom:1px solid var(--line); }
+    .modal-head h2 { margin:0; font-size:21px; }
+    .modal-head p { margin:3px 0 0; color:var(--muted); font-size:14px; }
+    .modal-x { flex:none; width:40px; height:40px; border:0; border-radius:10px; background:var(--bg); font-size:22px; line-height:1; color:var(--ink); }
+    .modal-x:hover { background:var(--line); }
+    .modal-body { overflow-y:auto; padding:6px 20px 16px; }
+    .opt-group { margin-top:14px; }
+    .opt-title { display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:8px; }
+    .opt-title b { font-size:16px; }
+    .opt-title span { font-size:12px; font-weight:800; border-radius:999px; padding:2px 9px; background:var(--bg); color:var(--muted); }
+    .opt-title span.need { background:#ffe3d6; color:#b32d00; }
+    .opt-title span.ok { background:#e3f5ea; color:#1b6b3d; }
+    .opt-hint { color:var(--muted); font-size:13px; margin:-4px 0 8px; }
+    .opt-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; }
+    .opt { min-height:58px; border:2px solid var(--line); background:#fff; border-radius:12px; padding:10px 12px; text-align:left; color:var(--ink); display:flex; flex-direction:column; justify-content:center; gap:2px; }
+    .opt:hover { border-color:#bbb; }
+    .opt b { font-size:15px; }
+    .opt small { color:var(--muted); font-size:13px; font-weight:600; }
+    .opt[aria-pressed="true"] { border-color:var(--ink); background:var(--ink); color:#fff; }
+    .opt[aria-pressed="true"] small { color:#d6d8de; }
+    .counter { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 0; border-top:1px solid var(--line); }
+    .counter:first-of-type { border-top:0; }
+    .counter b { font-size:15px; }
+    .stepper { display:flex; align-items:center; gap:10px; }
+    .stepper button { width:42px; height:42px; border:2px solid var(--line); border-radius:12px; background:#fff; font-size:22px; font-weight:700; line-height:1; color:var(--ink); }
+    .stepper button:hover:not(:disabled) { border-color:var(--ink); }
+    .stepper button:disabled { opacity:.35; cursor:default; }
+    .stepper output { min-width:26px; text-align:center; font-size:18px; font-weight:800; }
+    .modal-foot { display:grid; grid-template-columns:1fr 2fr; gap:10px; align-items:center; padding:14px 20px 18px; border-top:1px solid var(--line); background:#fafafb; }
+    .modal-foot .qty-row { grid-column:1 / -1; display:flex; justify-content:space-between; align-items:center; }
+    .modal-foot .qty-row b { font-size:15px; }
+    .modal-foot .go { margin:0; padding:15px; font-size:16px; }
+    .cancel-btn { border:2px solid var(--line); background:#fff; border-radius:10px; padding:13px; font-weight:800; font-size:16px; color:var(--ink); }
+    .cancel-btn:hover { border-color:var(--ink); }
+    .opt-missing { grid-column:1 / -1; margin:0; color:#b3261e; font-size:14px; font-weight:600; }
     [hidden] { display:none !important; }
     .tabs { display:flex; gap:6px; background:var(--bg); border-radius:12px; padding:4px; }
     .tab { border:0; background:none; border-radius:9px; padding:8px 14px; font-weight:700; color:var(--muted); }
@@ -221,11 +251,20 @@
     </section>
   </main>
   <div class="modal-bg" id="options-modal" hidden>
-    <form class="modal" id="options-form">
-      <h2 id="options-title"></h2>
-      <div id="options-fields"></div>
-      <button class="go" type="submit">Add to order</button>
-      <button class="link" id="close-options" type="button">Cancel</button>
+    <form class="modal" id="options-form" role="dialog" aria-modal="true" aria-labelledby="options-title">
+      <div class="modal-head">
+        <div><h2 id="options-title"></h2><p id="options-sub"></p></div>
+        <button class="modal-x" id="x-options" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body" id="options-fields"></div>
+      <div class="modal-foot">
+        <div class="qty-row"><b>Quantity</b>
+          <div class="stepper"><button type="button" data-qty-step="-1" aria-label="One less">−</button><output id="opt-qty">1</output><button type="button" data-qty-step="1" aria-label="One more">+</button></div>
+        </div>
+        <p class="opt-missing" id="opt-missing" role="alert" hidden></p>
+        <button class="cancel-btn" id="close-options" type="button">Cancel</button>
+        <button class="go" id="opt-add" type="submit">Add to order</button>
+      </div>
     </form>
   </div>
   <script src="/staff.js"></script>
@@ -401,53 +440,112 @@
       return { price: Math.round(price * 100) / 100, labels: labels.flat() };
     }
 
+    // ---- Choosing options: big buttons for each choice, + and − for counts like dips ----
+    let opt = null;   // { item, groups, picks, qty }
     function openOptions(item) {
       const groups = optionGroups(item);
       if (!groups.length) return addItem(item, [], { price: item.price, labels: [] });
       selectedItem = item;
+      // A required choice with only one option is picked already
+      const picks = groups.map(g => g.type === 'count' ? g.choices.map(() => 0) : (!g.optional && g.choices.length === 1 ? 0 : null));
+      opt = { item, groups, picks, qty: 1, tried: false };
       $('#options-title').textContent = item.name;
-      $('#options-fields').innerHTML = groups.map((group, gi) => group.type === 'count'
-        ? `<fieldset><legend>${esc(group.name)}</legend>${group.choices.map((choice, ci) =>
-          `<label class="choice">${esc(choice.name)}<input type="number" name="g${gi}-${ci}" min="0" max="${group.max ?? 10}" value="0" /></label>`
-        ).join('')}</fieldset>`
-        : `<fieldset><legend>${esc(group.name)}${group.optional ? ' (optional)' : ''}</legend>
-          <select name="g${gi}" ${group.optional ? '' : 'required'}><option value="">${group.optional ? 'None' : 'Choose one'}</option>
-            ${group.choices.map((choice, ci) => `<option value="${ci}">${esc(choice.name)}${choice.price !== undefined ? ` · ${money(choice.price)}` : choice.add ? ` · +${money(choice.add)}` : ''}</option>`).join('')}
-          </select></fieldset>`
-      ).join('');
+      $('#options-sub').textContent = item.description || '';
+      drawOptions();
       $('#options-modal').hidden = false;
-      $('#options-fields select')?.focus();
+      $('#options-fields').scrollTop = 0;
+      $('#options-fields .opt')?.focus();
     }
 
-    function addItem(item, picks, priced) {
+    const choicePrice = c => c.price !== undefined ? money(c.price) : c.add ? '+' + money(c.add) : '';
+    function freeDips(group, picks) {
+      let free = group.free || 0;
+      opt.groups.forEach((g, gi) => { if (g.type !== 'count' && Number.isInteger(picks[gi])) { const name = g.choices[picks[gi]]?.name; if (group.freeIf?.[name] !== undefined) free = group.freeIf[name]; } });
+      return free;
+    }
+    function drawOptions() {
+      const { groups, picks, qty } = opt;
+      $('#options-fields').innerHTML = groups.map((g, gi) => {
+        if (g.type === 'count') {
+          const free = freeDips(g, picks);
+          const total = picks[gi].reduce((a, b) => a + b, 0);
+          const hint = free ? `${free} free, then ${money(g.each || 0)} each` : g.each ? `${money(g.each)} each` : '';
+          return `<div class="opt-group"><div class="opt-title"><b>${esc(g.name)}</b><span>${total ? total + ' chosen' : 'Optional'}</span></div>
+            ${hint ? `<p class="opt-hint">${hint}</p>` : ''}
+            ${g.choices.map((c, ci) => `<div class="counter"><b>${esc(c.name)}</b><div class="stepper">
+              <button type="button" data-count="${gi}-${ci}" data-step="-1" ${picks[gi][ci] <= 0 ? 'disabled' : ''} aria-label="One less ${esc(c.name)}">−</button>
+              <output>${picks[gi][ci]}</output>
+              <button type="button" data-count="${gi}-${ci}" data-step="1" ${picks[gi][ci] >= (g.max ?? 10) ? 'disabled' : ''} aria-label="One more ${esc(c.name)}">+</button></div></div>`).join('')}</div>`;
+        }
+        const picked = Number.isInteger(picks[gi]);
+        const tag = g.optional ? '<span>Optional</span>' : picked ? '<span class="ok">✓ Chosen</span>' : `<span class="${opt.tried ? 'need' : ''}">Required</span>`;
+        return `<div class="opt-group"><div class="opt-title"><b>${esc(g.name)}</b>${tag}</div>
+          <div class="opt-grid" role="group" aria-label="${esc(g.name)}">${g.choices.map((c, ci) =>
+            `<button type="button" class="opt" data-pick="${gi}-${ci}" aria-pressed="${picks[gi] === ci}"><b>${esc(c.name)}</b>${choicePrice(c) ? `<small>${choicePrice(c)}</small>` : ''}</button>`).join('')}</div></div>`;
+      }).join('');
+      $('#opt-qty').textContent = qty;
+      document.querySelector('[data-qty-step="-1"]').disabled = qty <= 1;
+      const missing = groups.filter((g, gi) => g.type !== 'count' && !g.optional && !Number.isInteger(picks[gi])).map(g => g.name);
+      const priced = missing.length ? null : priceWith(opt.item, picks);
+      $('#opt-add').textContent = priced ? `Add ${qty > 1 ? qty + ' ' : ''}to order · ${money(priced.price * qty)}` : 'Add to order';
+      $('#opt-missing').hidden = !(opt.tried && missing.length);
+      $('#opt-missing').textContent = missing.length ? 'Choose: ' + missing.join(', ') : '';
+    }
+
+    $('#options-form').addEventListener('click', e => {
+      if (!opt) return;
+      const pick = e.target.closest('[data-pick]');
+      const count = e.target.closest('[data-count]');
+      const qtyStep = e.target.closest('[data-qty-step]');
+      if (pick) {
+        const [gi, ci] = pick.dataset.pick.split('-').map(Number);
+        // Tapping the chosen option again clears it, but only if the group is optional
+        opt.picks[gi] = opt.picks[gi] === ci && opt.groups[gi].optional ? null : ci;
+      } else if (count) {
+        const [gi, ci] = count.dataset.count.split('-').map(Number);
+        const max = opt.groups[gi].max ?? 10;
+        opt.picks[gi][ci] = Math.min(max, Math.max(0, opt.picks[gi][ci] + Number(count.dataset.step)));
+      } else if (qtyStep) {
+        opt.qty = Math.min(20, Math.max(1, opt.qty + Number(qtyStep.dataset.qtyStep)));
+      } else return;
+      const keep = document.activeElement?.dataset;   // keep keyboard focus on the same button after redrawing
+      const sel = keep?.pick ? `[data-pick="${keep.pick}"]` : keep?.count ? `[data-count="${keep.count}"][data-step="${keep.step}"]` : null;
+      drawOptions();
+      if (sel) document.querySelector(sel)?.focus();
+    });
+
+    function addItem(item, picks, priced, qty = 1) {
       const key = item.id + ':' + JSON.stringify(picks);
       const line = cart.find(l => l.key === key);
-      if (line) line.quantity += 1;
-      else cart.push({ key, id: item.id, name: item.name, picks, options: priced.labels, price: priced.price, quantity: 1 });
+      if (line) line.quantity = Math.min(20, line.quantity + qty);
+      else cart.push({ key, id: item.id, name: item.name, picks, options: priced.labels, price: priced.price, quantity: qty });
       renderCart();
     }
 
     $('#options-form').addEventListener('submit', e => {
       e.preventDefault();
-      const groups = optionGroups(selectedItem);
-      const form = new FormData(e.currentTarget);
-      const picks = groups.map((group, gi) => group.type === 'count'
-        ? group.choices.map((choice, ci) => Number(form.get(`g${gi}-${ci}`) || 0))
-        : form.get(`g${gi}`) === '' ? null : Number(form.get(`g${gi}`)));
-      const priced = priceWith(selectedItem, picks);
+      if (!opt) return;
+      const missing = opt.groups.some((g, gi) => g.type !== 'count' && !g.optional && !Number.isInteger(opt.picks[gi]));
+      const priced = missing ? null : priceWith(opt.item, opt.picks);
       if (!priced) {
-        $('#options-fields select:invalid')[0]?.focus();
+        opt.tried = true;
+        drawOptions();
+        document.querySelector('.opt-title span.need')?.closest('.opt-group')?.scrollIntoView({ block:'nearest', behavior:'smooth' });
         return;
       }
-      addItem(selectedItem, picks, priced);
-      $('#options-modal').hidden = true;
-      selectedItem = null;
+      addItem(opt.item, opt.picks.map(p => Array.isArray(p) ? [...p] : p), priced, opt.qty);
+      closeOptions();
     });
 
-    $('#close-options').addEventListener('click', () => {
+    function closeOptions() {
       $('#options-modal').hidden = true;
       selectedItem = null;
-    });
+      opt = null;
+    }
+    $('#close-options').addEventListener('click', closeOptions);
+    $('#x-options').addEventListener('click', closeOptions);
+    $('#options-modal').addEventListener('click', e => { if (e.target.id === 'options-modal') closeOptions(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#options-modal').hidden) closeOptions(); });
 
     function renderCart() {
       const total = cart.reduce((sum, line) => sum + line.price * line.quantity, 0);
